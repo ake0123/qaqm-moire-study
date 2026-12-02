@@ -31,6 +31,10 @@ The continuum scripts need only numpy, scipy and matplotlib. The atomistic scrip
 - **Concentration on AA sites.** Flat-band states concentrate on AA sites (IPR about 2.4 at 1°), but they stay extended Bloch states. The concentration keeps growing below the magic angle, while flatness peaks at it.
 - **TTG continuum vs. Ramires & Lado, PRL 127, 026401.** The continuum model reproduces the bias-tuned flattening and the coexistence of localized and dispersive modes. It gives a single dip in W_Γ(V) instead of the paper's double dip.
 - **Atomistic: the W_Γ double dip.** It is reproduced with t⊥ = 0.13t and β = 6 (θ = 1.61°, m₀ = 20), *if* W_Γ is defined as the gap in the middle of the 12-state flat-band manifold at Γ. The two dips are successive anticrossings: first of the two singlets, then of the two doublets. This definition is inferred; the paper defines W_Γ only via an inset.
+- **Atomistic Figs. 1(c,d) and 2 (`ttg_atomistic_fig1.png`, `ttg_atomistic_fig2.png`).**
+  - Fig. 1(c,d) is reproduced qualitatively. At V = 0, flat bands sit at E ≈ 0 with a Dirac cone through them, and remote bands are at ±0.4 t⊥. At V = 0.6 t⊥, the bias mixes the cone into the flat manifold, and each band carries a definite valley.
+  - In Fig. 2, the flat states are strongly concentrated on AA (LDOS(AA)/LDOS(AB) ≈ 22). The dispersive states at 0.015–0.06 t⊥ above the flat band are less concentrated (≈ 14; IPR ≈ 2.5 against ≈ 3.2) but still AA-peaked at this bias. So the contrast between localized and dispersive modes is weaker than in the paper's Fig. 2(c,d).
+  - The LDOS maps use a 6×6 k-grid and are coarse.
 - **Twist centre in pyqula.** pyqula twists about a C–C bond centre, which breaks exact C₃ symmetry. The resulting splittings are only about 10⁻⁶ t⊥ and are irrelevant here.
 
 ## References

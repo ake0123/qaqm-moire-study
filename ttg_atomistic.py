@@ -173,28 +173,38 @@ def plot():
     E06 = d["E_V0.6"]
     w = np.abs(E06) < 0.1
     flat = np.median(E06[w][ipr[w] > np.percentile(ipr[w], 80)])
-    eta = 0.004
     # real-space grid covering 2x2 cells via periodic images
-    A = np.array([a1, a2])
     xy = r[:, :2]
     imgs = np.concatenate([xy + i * a1 + j * a2 for i in (-1, 0, 1) for j in (-1, 0, 1)])
     L = np.linalg.norm(a1)
     ext = 1.1 * L
-    for axx, om, lab in ((ax[1, 0], flat, "(c) flat"), (ax[1, 1], flat + 0.03, "(d) dispersive")):
-        wts = np.exp(-0.5 * ((Eg - om) / eta) ** 2)              # (nk, nev)
-        rho = np.einsum("kn,kin->i", wts, Pg)                     # per site, summed over layers
+    nb = 220
+    cen = (np.arange(nb) + 0.5) / nb * 2 * ext - ext
+    # AA at the origin; AB at the centroid of the triangle (0, a1, a2) (a1, a2 at 60 deg)
+    ab = (a1 + a2) / 3 if np.dot(a1, a2) > 0 else (2 * a1 + a2) / 3
+    iAA = (np.argmin(abs(cen)), np.argmin(abs(cen)))
+    iAB = (np.argmin(abs(cen - ab[0])), np.argmin(abs(cen - ab[1])))
+    # (c): states within 0.005 of the flat energy; (d): dispersive states 0.015..0.06 above it
+    windows = ((ax[1, 0], (-0.005, 0.005), "(c) flat"), (ax[1, 1], (0.015, 0.06), "(d) dispersive"))
+    for axx, (lo, hi), lab in windows:
+        wts = ((Eg - flat >= lo) & (Eg - flat <= hi)).astype(float)   # (nk, nev) box window
+        nst = int(wts.sum())
+        rho = np.einsum("kn,kin->i", wts, Pg)                          # per site, summed over layers
         rho_img = np.tile(rho, 9)
-        H2, xe, ye = np.histogram2d(imgs[:, 0], imgs[:, 1], bins=220, range=[[-ext, ext], [-ext, ext]],
-                                    weights=rho_img)
-        Hn, _, _ = np.histogram2d(imgs[:, 0], imgs[:, 1], bins=220, range=[[-ext, ext], [-ext, ext]])
+        H2, _, _ = np.histogram2d(imgs[:, 0], imgs[:, 1], bins=nb, range=[[-ext, ext], [-ext, ext]],
+                                  weights=rho_img)
+        Hn, _, _ = np.histogram2d(imgs[:, 0], imgs[:, 1], bins=nb, range=[[-ext, ext], [-ext, ext]])
         sm = gaussian_filter(H2, 3) / np.maximum(gaussian_filter(Hn, 3), 1e-9)
+        c = sm[iAA] / sm[iAB]
         im = axx.imshow(sm.T / sm.max(), origin="lower", extent=[-ext, ext, -ext, ext], cmap="inferno", vmin=0)
         axx.set_aspect("equal")
-        axx.set_title(f"{lab}: LDOS at ω = {om:+.3f} t⊥\nmax/min = {sm.max()/max(sm.min(),1e-12):.1f}")
+        axx.set_xlim(-L, L); axx.set_ylim(-L, L)
+        axx.set_title(f"{lab}: ω−E_flat ∈ [{lo:+.3f}, {hi:+.3f}] t⊥\n"
+                      f"{nst} states, LDOS(AA)/LDOS(AB) = {c:.1f}", fontsize=10)
         axx.set_xlabel("x [a_cc]")
         axx.set_ylabel("y [a_cc]")
         fig.colorbar(im, ax=axx, label="LDOS / max")
-        print(f"{lab}: omega={om:+.3f}  max/min={sm.max()/max(sm.min(),1e-12):.1f}")
+        print(f"{lab}: window [{lo},{hi}] {nst} states  AA/AB = {c:.2f}")
     fig.suptitle(f"Atomistic TTG, V = 0.6 t⊥ — cf. Ramires & Lado Fig. 2")
     fig.tight_layout()
     fig.savefig("ttg_atomistic_fig2.png", dpi=150)
