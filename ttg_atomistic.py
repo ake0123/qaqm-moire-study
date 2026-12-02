@@ -11,6 +11,8 @@ Energies in units of t_perp, measured from E0(V) = midpoint of the middle gap of
 
 Usage:  .venv/bin/python ttg_atomistic.py compute      (~20-30 min, writes ttg_atomistic_cache.npz)
         .venv/bin/python ttg_atomistic.py plot         (writes ttg_atomistic_fig1.png, _fig2.png)
+        .venv/bin/python ttg_atomistic.py wgamma       (~5 min, Fig. 1e data -> ttg_atomistic_wgamma.npz)
+        .venv/bin/python ttg_atomistic.py plot_wgamma  (writes ttg_atomistic_fig1e.png)
 """
 import sys
 import time
@@ -116,6 +118,71 @@ def compute(nseg=(30, 15, 15, 30), nev_band=40, nk_ldos=6, nev_ldos=24):
     print(f"wrote {CACHE}  total {time.time()-t0:.0f}s", flush=True)
 
 
+# ----------------------------------------------------------------------------- Fig. 1e
+WCACHE = "ttg_atomistic_wgamma.npz"
+
+
+def compute_wgamma():
+    """W_Gamma(V) = middle gap (states 6|7) of the 12-state flat manifold at Gamma.
+    Coarse grid 0..1 (step 0.05) plus fine grid 0.50..0.90 (step 0.01)."""
+    import scipy.sparse as sp
+    import scipy.sparse.linalg as sla
+    from pyqula import specialgeometry, specialhopping
+
+    t0 = time.time()
+    g = specialgeometry.twisted_multilayer(m0=M0, rot=[1, 0, 1])
+    h = g.get_hamiltonian(is_sparse=True, has_spin=False, is_multicell=False,
+                          mgenerator=specialhopping.twisted_matrix(ti=TI, lambi=LAM))
+    HG = sp.csc_matrix(h.get_hk_gen()(np.zeros(3)))
+    z = np.array(g.z)
+    Vs = np.unique(np.round(np.r_[np.arange(0, 1.0001, 0.05), np.arange(0.5, 0.9001, 0.01)], 3))
+    levels, W = [], []
+    center = 0.0                       # tracked flat-manifold centre, units of t_perp
+    for V in Vs:
+        H = (HG + sp.diags(0.5 * V * TI * z / 3.0)).tocsc()
+        e = np.sort(sla.eigsh(H, k=12, sigma=center * TI + 1e-6, which="LM",
+                              return_eigenvectors=False)) / TI
+        center = 0.5 * (e[5] + e[6])
+        levels.append(e)
+        W.append(e[6] - e[5])
+        print(f"V={V:.2f}  W={W[-1]:.5f} t_perp  {time.time()-t0:.0f}s", flush=True)
+    np.savez(WCACHE, V=Vs, W=np.array(W), levels=np.array(levels))
+    print(f"wrote {WCACHE}", flush=True)
+
+
+def plot_wgamma():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    d = np.load(WCACHE)
+    V, W, lev = d["V"], d["W"], d["levels"]
+    r = W / W[0]
+    paper = np.array([[0.62, 0.12], [0.70, 0.25], [0.77, 0.12], [1.0, 1.15]])   # read by eye
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
+    ax[0].plot(V, r, "o-", ms=3, color="C3", label=f"atomistic, t⊥ = {TI}t, β = {LAM:g}")
+    ax[0].plot(*paper.T, "k*", ms=12, label="paper Fig. 1e (approx.)")
+    ax[0].set_xlabel("Interlayer bias V [t⊥]")
+    ax[0].set_ylabel("W_Γ / W_Γ(V=0)")
+    ax[0].set_ylim(0, 1.4)
+    ax[0].set_title("(e) middle gap of the 12 flat-band states at Γ")
+    ax[0].legend(fontsize=8)
+    c = 0.5 * (lev[:, 5] + lev[:, 6])
+    ax[1].plot(V, lev - c[:, None], ".", ms=3, color="k")
+    ax[1].set_xlabel("Interlayer bias V [t⊥]")
+    ax[1].set_ylabel("E − (E₆+E₇)/2  [t⊥]")
+    ax[1].set_title("the 12 Γ levels: dips = anticrossings")
+    fig.tight_layout()
+    fig.savefig("ttg_atomistic_fig1e.png", dpi=150)
+    inner = (V > 0.5) & (V < 0.9)
+    i = np.where(inner)[0]
+    mins = [j for j in i if r[j] < r[j - 1] and r[j] <= r[j + 1]]
+    maxs = [j for j in i if r[j] > r[j - 1] and r[j] >= r[j + 1]]
+    print("minima:", [(V[j], round(r[j], 3)) for j in mins], " maxima:", [(V[j], round(r[j], 3)) for j in maxs],
+          f" W(1)/W0 = {r[-1]:.2f}")
+    print("wrote ttg_atomistic_fig1e.png")
+
+
 # ----------------------------------------------------------------------------- plot
 def plot():
     import matplotlib
@@ -213,4 +280,4 @@ def plot():
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "plot"
-    compute() if mode == "compute" else plot()
+    {"compute": compute, "plot": plot, "wgamma": compute_wgamma, "plot_wgamma": plot_wgamma}[mode]()
