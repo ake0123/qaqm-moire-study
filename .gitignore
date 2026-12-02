@@ -1,0 +1,18 @@
+# environments / caches
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# regenerable data and logs
+*.log
+*.npz
+*.npy
+
+# third-party documents (link in README instead of redistributing)
+papers/
+scratch/rl_*
+
+# exploratory throwaway images
+scratch/ttg_explore.png
+scratch/pq_bands.png

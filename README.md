@@ -1,0 +1,41 @@
+# Moiré graphene physics study (QAQM background)
+
+Small, self-contained calculations for learning the physics behind the QAQM project:
+twisted bilayer (TBG) and mirror-symmetric twisted trilayer graphene (TTG), continuum and
+atomistic tight-binding.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+The continuum scripts need only numpy, scipy and matplotlib. The atomistic scripts need pyqula.
+
+## Scripts
+
+| Script | What it computes | Runtime |
+|---|---|---|
+| `tbg_arpes.py` | TBG Bistritzer–MacDonald continuum model; unfolded ARPES A(k, ω) along K₁–K₂ for several twist angles; EDC vs angle | ~6 s |
+| `tbg_flatband_density.py` | Real-space density of the two flat bands (AA localization) vs angle | ~3 s |
+| `tbg_ipr.py` | Inverse participation ratio of flat and remote bands, and flat-band width, vs angle | ~20 s |
+| `ttg.py` | TTG continuum model (top/bottom aligned, middle twisted, interlayer bias) | library |
+| `ttg_heavy_fermion.py` | Continuum reproduction of Ramires & Lado Figs. 1(c–e) and 2 | ~20 s |
+| `ttg_atomistic.py` | Atomistic (pyqula) reproduction of Figs. 1(c,d) and 2 at the best-fit parameters | ~25 min (`compute`), then `plot` |
+| `scratch/pq_*.py` | Atomistic scans: Γ levels vs bias, valley labelling, (t⊥, β) parameter scans | 5–20 min each |
+
+## Key findings so far
+
+- **TBG magic angle.** With ħv_F = 5.944 eV·Å and w₁ = 110 meV, the flat-band width is about 1 meV at 1.05° (rigid, w₀ = w₁). The Dirac velocity follows the Bistritzer–MacDonald trend v*/v = (1 − 3α²)/(1 + 6α²).
+- **Concentration on AA sites.** Flat-band states concentrate on AA sites (IPR about 2.4 at 1°), but they stay extended Bloch states. The concentration keeps growing below the magic angle, while flatness peaks at it.
+- **TTG continuum vs. Ramires & Lado, PRL 127, 026401.** The continuum model reproduces the bias-tuned flattening and the coexistence of localized and dispersive modes. It gives a single dip in W_Γ(V) instead of the paper's double dip.
+- **Atomistic: the W_Γ double dip.** It is reproduced with t⊥ = 0.13t and β = 6 (θ = 1.61°, m₀ = 20), *if* W_Γ is defined as the gap in the middle of the 12-state flat-band manifold at Γ. The two dips are successive anticrossings: first of the two singlets, then of the two doublets. This definition is inferred; the paper defines W_Γ only via an inset.
+- **Twist centre in pyqula.** pyqula twists about a C–C bond centre, which breaks exact C₃ symmetry. The resulting splittings are only about 10⁻⁶ t⊥ and are irrelevant here.
+
+## References
+
+- R. Bistritzer, A. H. MacDonald, PNAS 108, 12233 (2011).
+- G. Tarnopolsky, A. J. Kruchkov, A. Vishwanath, PRL 122, 106405 (2019).
+- A. Ramires, J. L. Lado, PRL 127, 026401 (2021), [arXiv:2102.03312](https://arxiv.org/abs/2102.03312).
+- pyqula: https://github.com/joselado/pyqula

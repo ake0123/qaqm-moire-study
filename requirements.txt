@@ -1,0 +1,4 @@
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+pyqula==0.0.92   # atomistic scripts only (ttg_atomistic.py, scratch/pq_*.py)
