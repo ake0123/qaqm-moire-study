@@ -20,7 +20,11 @@ import time
 import numpy as np
 
 TI, LAM, M0 = 0.13, 6.0, 20
-CACHE = "ttg_atomistic_cache.npz"
+# optional override:  ttg_atomistic.py <mode> <t_perp> <beta>  -> files get a _ti{..}_lam{..} suffix
+if len(sys.argv) > 3:
+    TI, LAM = float(sys.argv[2]), float(sys.argv[3])
+SUF = "" if (TI, LAM) == (0.13, 6.0) else f"_ti{TI:g}_lam{LAM:g}"
+CACHE = f"ttg_atomistic_cache{SUF}.npz"
 
 
 # ----------------------------------------------------------------------------- compute
@@ -119,7 +123,7 @@ def compute(nseg=(30, 15, 15, 30), nev_band=40, nk_ldos=6, nev_ldos=24):
 
 
 # ----------------------------------------------------------------------------- Fig. 1e
-WCACHE = "ttg_atomistic_wgamma.npz"
+WCACHE = f"ttg_atomistic_wgamma{SUF}.npz"
 
 
 def compute_wgamma():
@@ -173,14 +177,14 @@ def plot_wgamma():
     ax[1].set_ylabel("E − (E₆+E₇)/2  [t⊥]")
     ax[1].set_title("the 12 Γ levels: dips = anticrossings")
     fig.tight_layout()
-    fig.savefig("ttg_atomistic_fig1e.png", dpi=150)
+    fig.savefig(f"ttg_atomistic_fig1e{SUF}.png", dpi=150)
     inner = (V > 0.5) & (V < 0.9)
     i = np.where(inner)[0]
     mins = [j for j in i if r[j] < r[j - 1] and r[j] <= r[j + 1]]
     maxs = [j for j in i if r[j] > r[j - 1] and r[j] >= r[j + 1]]
     print("minima:", [(V[j], round(r[j], 3)) for j in mins], " maxima:", [(V[j], round(r[j], 3)) for j in maxs],
           f" W(1)/W0 = {r[-1]:.2f}")
-    print("wrote ttg_atomistic_fig1e.png")
+    print(f"wrote ttg_atomistic_fig1e{SUF}.png")
 
 
 # ----------------------------------------------------------------------------- plot
@@ -221,7 +225,7 @@ def plot():
     ax[1].set_title("(d) V = 0.6 t⊥")
     fig.suptitle(f"Atomistic TTG, θ = 1.61°, t⊥ = {TI}t, β = {LAM:g} — cf. Ramires & Lado Fig. 1(c,d)")
     fig.tight_layout()
-    fig.savefig("ttg_atomistic_fig1.png", dpi=150)
+    fig.savefig(f"ttg_atomistic_fig1{SUF}.png", dpi=150)
 
     # ---- Fig 2
     fig, ax = plt.subplots(2, 2, figsize=(10, 9))
@@ -272,10 +276,10 @@ def plot():
         axx.set_ylabel("y [a_cc]")
         fig.colorbar(im, ax=axx, label="LDOS / max")
         print(f"{lab}: window [{lo},{hi}] {nst} states  AA/AB = {c:.2f}")
-    fig.suptitle(f"Atomistic TTG, V = 0.6 t⊥ — cf. Ramires & Lado Fig. 2")
+    fig.suptitle(f"Atomistic TTG, V = 0.6 t⊥, t⊥ = {TI:g}t, β = {LAM:g} — cf. Ramires & Lado Fig. 2")
     fig.tight_layout()
-    fig.savefig("ttg_atomistic_fig2.png", dpi=150)
-    print("wrote ttg_atomistic_fig1.png, ttg_atomistic_fig2.png")
+    fig.savefig(f"ttg_atomistic_fig2{SUF}.png", dpi=150)
+    print(f"wrote ttg_atomistic_fig1{SUF}.png, ttg_atomistic_fig2{SUF}.png")
 
 
 if __name__ == "__main__":
