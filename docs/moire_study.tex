@@ -27,6 +27,12 @@
 \begin{abstract}
 These notes collect a set of small calculations made to understand the physics behind the QAQM project
 (Research Council of Finland application 380057).
+They open with background for non-specialists:
+\begin{itemize}
+  \item graphene's Bloch states, Dirac points and Dirac cones;
+  \item moir\'e materials: the AA/AB regions and the moir\'e Brillouin zone;
+  \item heavy-fermion physics.
+\end{itemize}
 Part~1 covers twisted bilayer graphene (TBG) in the Bistritzer--MacDonald continuum model.
 It computes the unfolded ARPES spectral function as a function of twist angle, the real-space density of the flat bands,
 and their inverse participation ratio (IPR).
@@ -43,15 +49,277 @@ The code and figures are in the repository \texttt{ake0123/qaqm-moire-study}.
 \tableofcontents
 
 %=====================================================================
-\section{Motivation}
+\section{Graphene and Dirac points}\label{sec:dirac}
 
-\paragraph{Moir\'e flat bands.}
-Rotating one graphene layer by a small angle $\theta$ relative to another produces a moir\'e superlattice with period
+\paragraph{Lattice.}
+Graphene is a single layer of carbon atoms on a honeycomb lattice.
+The honeycomb is a triangular Bravais lattice (lattice constant $a=\sqrt3\,a_{cc}=2.46$\,\AA, with C--C distance $a_{cc}=1.42$\,\AA) with a two-atom basis.
+The two inequivalent sites are the sublattices A and B, and every A atom has three B neighbours at vectors $\bm\delta_{1,2,3}$.
+The low-energy electrons are the $p_z$ orbitals, one per atom, which form the $\pi$ bands.
+
+\paragraph{Bloch states.}
+In a crystal the potential repeats with the lattice, so the Hamiltonian commutes with every lattice translation $\bm R$.
+Eigenstates can then be chosen to be eigenstates of the translations as well.
+\emph{Bloch's theorem} says they take the form
 \begin{equation}
-  L_M = \frac{a}{2\sin(\theta/2)}, \qquad a = 2.46~\text{\AA},
+  \psi_{n\bm k}(\bm r) = e^{i\bm k\cdot\bm r}\,u_{n\bm k}(\bm r),\qquad u_{n\bm k}(\bm r+\bm R)=u_{n\bm k}(\bm r),
 \end{equation}
-which is about $13$\,nm at $\theta\approx1^\circ$.
-The Dirac cones of the two layers are displaced in momentum by $k_\theta = 2|K|\sin(\theta/2)$ and hybridize through interlayer tunnelling $w$.
+i.e.\ a plane wave modulated by a function with the periodicity of the lattice.
+Translating by $\bm R$ only multiplies the state by the phase $e^{i\bm k\cdot\bm R}$.
+Two quantum numbers label the state:
+\begin{itemize}
+  \item the \emph{crystal momentum} $\bm k$, which is defined only modulo reciprocal-lattice vectors $\bm G$ and is therefore restricted to the first Brillouin zone;
+  \item the \emph{band index} $n$.
+\end{itemize}
+The energies $E_n(\bm k)$ are the band structure.
+Expanding the periodic part in plane waves gives
+\begin{equation}
+  \psi_{n\bm k}(\bm r) = \sum_{\bm G} c_{n}(\bm k+\bm G)\,e^{i(\bm k+\bm G)\cdot\bm r},
+\end{equation}
+so a Bloch state contains the true momenta $\bm k+\bm G$ with weights $|c_n(\bm k+\bm G)|^2$.
+This is the expansion used throughout the continuum calculations, with $\bm G$ the moir\'e reciprocal vectors.
+The weight at $\bm G=0$ is what ARPES sees at momentum $\bm k$ (Sec.~\ref{sec:tbg}).
+
+Bloch states are \emph{extended}: $|\psi_{n\bm k}|^2$ is the same in every unit cell.
+Two different notions of localization must therefore be kept apart.
+\begin{itemize}
+  \item \textbf{Concentration within the cell.} The density may be strongly peaked inside each cell, as the flat-band states are on the AA regions. This is what our IPR and LDOS maps measure.
+  \item \textbf{Real localization.} A state confined to one region of the sample is described by \emph{Wannier orbitals}, the Fourier transforms of a band's Bloch states over $\bm k$. A flat band (bandwidth $W\to0$) means the electrons have almost no kinetic energy to move between cells, so its Wannier orbitals hop only weakly and interactions can localize the electrons in the many-body sense: the $f$-electron picture of Sec.~\ref{sec:hf}.
+\end{itemize}
+In a moir\'e system Bloch's theorem is applied twice: once with the atomic lattice (graphene's bands, below) and once with the moir\'e lattice (the folded mini bands of Sec.~\ref{sec:moire}).
+
+\paragraph{Tight-binding bands.}
+With nearest-neighbour hopping $t\approx2.7$--$3$\,eV the Bloch Hamiltonian in the (A,B) basis is
+\begin{equation}
+  H(\bm k) = -t\begin{pmatrix} 0 & f(\bm k)\\ f^*(\bm k) & 0\end{pmatrix},\qquad
+  f(\bm k) = \sum_{j=1}^3 e^{i\bm k\cdot\bm\delta_j},\qquad
+  E_\pm(\bm k) = \pm t\,|f(\bm k)| .
+\end{equation}
+The two bands are symmetric about $E=0$, and with one $p_z$ electron per atom the lower band is exactly full.
+So the Fermi level sits at $E=0$.
+
+\paragraph{Dirac points.}
+The function $f(\bm k)$ is a sum of three unit phasors $e^{i\bm k\cdot\bm\delta_j}$.
+It vanishes, and with it the gap $E_+-E_-=2t|f|$, exactly when the three phasors point $120^\circ$ apart and cancel.
+That happens precisely at the corners of the hexagonal Brillouin zone.
+The six corners form two inequivalent sets of three, the others being related by reciprocal-lattice vectors.
+They are labelled $K$ and $K'=-K$, with $|K|=4\pi/(3a)\approx1.70$\,\AA$^{-1}$.
+At these points the two bands touch (Fig.~\ref{fig:dirac}a).
+Since the lower band is exactly full, the Fermi level passes through the touching points, and the ``Fermi surface'' of neutral graphene shrinks to just $K$ and $K'$: the \emph{Dirac points}.
+The name comes from the form of the Hamiltonian near them.
+Expanding around them, $\bm k = \tau K + \bm q$ with valley index $\tau=\pm1$, gives
+\begin{equation}
+  H_\tau(\bm q) \approx \hbar v_F\,\big(\tau q_x\sigma_x + q_y\sigma_y\big),\qquad
+  E = \pm\hbar v_F|\bm q|,\qquad \hbar v_F = \tfrac32\,t\,a_{cc}\approx 6\,\text{eV\,\AA},
+\end{equation}
+i.e.\ $v_F\approx10^6$\,m/s.
+This is the two-dimensional \emph{massless Dirac equation}, with the speed of light replaced by $v_F$.
+The Pauli matrices act on the sublattice index (``pseudospin'') rather than on real spin.
+Our continuum TBG calculations use $\hbar v_F = 5.944$\,eV\,\AA; the TTG continuum model uses $\tfrac32 t a_{cc}$ with $t=3$\,eV.
+
+\paragraph{Dirac cones.}
+Plotted over the two-dimensional momentum $\bm q$, the dispersion $E=\pm\hbar v_F|\bm q|$ is a pair of cones meeting tip to tip at the Dirac point: the \emph{Dirac cone} (Fig.~\ref{fig:dirac}b).
+\begin{itemize}
+  \item The upper cone is the empty conduction band and the lower cone the filled valence band.
+  \item Graphene has two cones, one at $K$ and one at $K'$, each doubly degenerate in spin.
+  \item The cone shape is isotropic and linear only near the tip. At energies of about $1$\,eV and above it becomes triangularly warped, as the full bands in Fig.~\ref{fig:dirac}a show.
+\end{itemize}
+The cone has three main consequences:
+\begin{itemize}
+  \item \textbf{Massless carriers.} The velocity $v_F$ does not depend on energy.
+  \item \textbf{Vanishing density of states.} The density of states $\rho(E)\propto|E|$ vanishes at the tip.
+  \item \textbf{Gate control.} A gate moves the Fermi level up or down the cone, continuously changing the carriers from holes to electrons.
+\end{itemize}
+In twisted bilayers the two layers' cones sit at different points $K_1$ and $K_2$ (Fig.~\ref{fig:moire}b).
+Where the cones overlap, tunnelling hybridizes them; at the magic angle this flattens the cone near the Fermi level into an almost dispersionless band.
+In the TTG of Sec.~\ref{sec:ttg}, one Dirac cone (the mirror-odd one) survives unhybridized next to the flat bands.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dirac_cone.png}
+  \caption{(a) Nearest-neighbour $\pi$ bands of graphene ($t=2.8$\,eV) along $\Gamma$--K--M--$\Gamma$. The bands touch at K (and K$'$), the Dirac points. (b) The bands near K form the Dirac cone, $E=\pm\hbar v_F|\bm q|$.}
+  \label{fig:dirac}
+\end{figure}
+
+\paragraph{Key properties.}
+\begin{itemize}
+  \item \textbf{Linear dispersion and vanishing density of states at $E=0$.} Graphene is a semimetal.
+  \item \textbf{Chirality.} The pseudospin is locked to the momentum direction. Going once around a Dirac point gives a Berry phase of $\pi$, which suppresses backscattering and produces graphene's anomalous quantum Hall effect.
+  \item \textbf{Protection.} The touching point is protected by the combination of inversion ($C_2$) and time reversal ($C_2T$), which forces the Hamiltonian to be real and off-diagonal, and by sublattice (chiral) symmetry. A sublattice-staggered potential (e.g.\ from aligned hBN) breaks it and opens a gap.
+  \item \textbf{Two valleys.} $K$ and $K'$ are far apart in momentum, about $1.7$\,\AA$^{-1}$. Smooth perturbations cannot scatter electrons between them, so the valley index is an approximate conserved quantum number. This is why continuum models treat one valley at a time, and why the valley operator labels the bands in the atomistic results.
+\end{itemize}
+In a twisted bilayer each layer has its own Dirac points, rotated by $\pm\theta/2$.
+The flat bands of Sec.~\ref{sec:tbg} arise from coupling these two cones.
+
+%=====================================================================
+\section{Moir\'e materials}\label{sec:moire}
+
+\paragraph{Geometry.}
+Stack two two-dimensional crystals with almost the same lattice, either rotated by a small angle $\theta$ or with a small lattice mismatch $\delta$.
+The two periodicities beat against each other, and the result is a long-wavelength interference pattern: the \emph{moir\'e superlattice}.
+For small $\theta$ and $\delta$ its period is
+\begin{equation}
+  L_M \approx \frac{a}{\sqrt{\delta^2+\theta^2}}, \qquad\text{and for a pure twist}\quad
+  L_M = \frac{a}{2\sin(\theta/2)}, \label{eq:LM}
+\end{equation}
+with $a$ the atomic lattice constant ($a=2.46$\,\AA{} for graphene).
+At $\theta=1.05^\circ$, $L_M = 13.4$\,nm, about 55 lattice constants.
+One moir\'e cell then holds about $6\times10^3$ atoms per layer, $1.2\times10^4$ in the bilayer.
+
+\paragraph{AA, AB and BA regions.}
+A small twist is locally almost no twist.
+Over a few nanometres the two layers look like an ordinary untwisted bilayer, just shifted sideways relative to each other.
+The shift changes slowly across the moir\'e cell, so every possible stacking appears somewhere, and three high-symmetry stackings mark the cell (Fig.~\ref{fig:moire}a).
+\begin{itemize}
+  \item \textbf{AA regions} (the moir\'e cell corners): every atom of the top layer sits directly above an atom of the bottom layer, A over A and B over B. This is the least favourable stacking energetically. It has the strongest same-sublattice tunnelling ($w_0$), and the flat-band states pile up there.
+  \item \textbf{AB and BA regions}: Bernal stacking, as in graphite. Half the atoms (A over B, or B over A) sit on top of each other, and the other half sit over hexagon centres. AB and BA are mirror images and form the two triangular sub-cells of each moir\'e cell.
+  \item \textbf{Domain walls} (SP, saddle-point stacking) connect neighbouring AB and BA regions.
+\end{itemize}
+In the ideal rigid twist the three regions blend smoothly.
+Real samples relax: atoms rotate locally to enlarge the low-energy AB/BA domains, the AA regions shrink to small spots, and the domain walls sharpen.
+At $\theta\lesssim0.5^\circ$ the result is a triangular network of AB/BA domains.
+Continuum models capture this by reducing the AA (same-sublattice) tunnelling, $w_0<w_1$; the chiral limit $w_0=0$ of Sec.~\ref{sec:chiral} is the extreme case.
+The AA regions matter physically: they form a triangular lattice of ``artificial atoms''.
+The flat-band electrons concentrate there (Figs.~\ref{fig:density} and~\ref{fig:atom2}), and this is what lets them be treated as localized $f$-like orbitals in the heavy-fermion picture of Sec.~\ref{sec:hf}.
+
+\paragraph{The moir\'e Brillouin zone.}
+A real-space period $L_M$ implies a reciprocal lattice with spacing $\sim2\pi/L_M$, and hence a Brillouin zone about $(L_M/a)^2\approx3000$ times smaller in area than graphene's at $1.05^\circ$.
+This \emph{moir\'e (mini) Brillouin zone} can be constructed directly from the two layers' zones (Fig.~\ref{fig:moire}b):
+\begin{itemize}
+  \item each layer's zone is rotated by $\mp\theta/2$, so their corners $K_1$ and $K_2$ are separated by
+  $k_\theta = 2|K|\sin(\theta/2) = 4\pi/(3L_M)$;
+  \item the moir\'e reciprocal vectors are the differences of the layers' reciprocal vectors, $\bm G_M = \bm b^{(1)}_i-\bm b^{(2)}_i$, of length $\sqrt3\,k_\theta$;
+  \item the resulting hexagonal mini zone has $K_1$ and $K_2$ as two of its corners. Its centre is called $\Gamma_M$ (written simply $\Gamma$ in the TTG figures), and the midpoint of an edge is $M_M$.
+\end{itemize}
+Every electronic state of the bilayer is labelled by a crystal momentum in this small zone.
+The momentum-space paths in our figures, such as $K_1\to K_2$ in the ARPES cuts and $\Gamma$--K--M--K$'$--$\Gamma$ in the TTG band plots, run through it.
+In the TTG plots, ``K'' and ``K$'$'' are the moir\'e-zone corners, i.e.\ the Dirac points of the two layer groups.
+This is not to be confused with graphene's valleys $K$ and $K'$, which are far apart and are both represented separately by the valley index.
+
+\paragraph{Folding and flat bands.}
+The layers' bands fold into the moir\'e zone, i.e.\ a state at momentum $\bm p$ is relabelled by $\bm p$ modulo $\bm G_M$, and hybridize where they cross.
+Because the zone is tiny, the kinetic energy available within it, $\sim\hbar v_F k_\theta$, is only about $0.2$\,eV at $1^\circ$.
+The interlayer tunnelling ($\sim0.1$\,eV) competes with it on equal terms, and at special (magic) angles the low-energy bands become almost flat.
+
+\paragraph{Energy scales and why correlations win.}
+The natural interaction scale is the Coulomb energy at the moir\'e length,
+$e^2/(4\pi\varepsilon_0\varepsilon L_M) \approx 107\,\text{meV}/\varepsilon$ at $L_M=13.4$\,nm,
+which is $10$--$25$\,meV for typical dielectric screening $\varepsilon\approx4$--$10$.
+Near the magic angle the flat-band width is a few meV, so the ratio $U/W \gg 1$: the system is strongly correlated, much as in a Mott or heavy-fermion material.
+The carrier density per moir\'e cell is set by
+\begin{equation}
+  n = \frac{\nu}{A_M}, \qquad A_M = \tfrac{\sqrt3}{2}L_M^2 ,
+\end{equation}
+where the filling $\nu$ counts electrons per cell. At $1.05^\circ$, $1/A_M\approx6.4\times10^{11}$\,cm$^{-2}$, and filling the four flat bands (spin $\times$ valley, $\nu=\pm4$) needs about $2.6\times10^{12}$\,cm$^{-2}$.
+This density is easily reached with an electrostatic gate, so a single device can be swept through all integer and fractional fillings.
+
+\paragraph{Tuning knobs.}
+\begin{itemize}
+  \item \textbf{Twist angle} sets $L_M$ and the bandwidth; it is fixed at fabrication.
+  \item \textbf{Gate-controlled density} sets the filling $\nu$ in situ.
+  \item \textbf{Perpendicular displacement field} breaks layer symmetries and changes band structure and topology; this is the knob used for TTG below.
+  \item \textbf{Pressure, strain and dielectric environment} change the tunnelling and the screening of the interactions.
+\end{itemize}
+
+\paragraph{Material families and phenomena.}
+\begin{itemize}
+  \item \textbf{Twisted graphene multilayers.} Magic-angle twisted bilayer graphene shows correlated insulators at integer fillings~\cite{Cao2018a} and superconductivity nearby~\cite{Cao2018b}.
+  It also shows orbital ferromagnetism and a quantized anomalous Hall effect when aligned with hBN~\cite{Sharpe2019,Serlin2020}.
+  Mirror-symmetric twisted trilayer graphene has a larger magic angle and robust, displacement-field-tunable superconductivity~\cite{Park2021,Hao2021}.
+  \item \textbf{Transition-metal dichalcogenide (TMD) heterobilayers and twisted homobilayers} (e.g.\ WSe$_2$/WS$_2$, twisted MoTe$_2$). These have heavy band masses and strong spin--orbit coupling, so the moir\'e bands are well described by Hubbard-type lattice models.
+  They show Mott insulators, generalized Wigner crystals at fractional fillings~\cite{Regan2020,Tang2020}, and fractional quantum anomalous Hall states at zero magnetic field~\cite{Cai2023,Park2023}.
+  \item \textbf{Graphene on hBN, and rhombohedral multilayers on hBN.} Here the moir\'e pattern comes from the 1.8\% lattice mismatch. Pentalayer graphene on hBN shows the fractional quantum anomalous Hall effect~\cite{Lu2024}.
+\end{itemize}
+Reviews include Refs.~\cite{AndreiMacDonald2020,Kennes2021}.
+
+\paragraph{Moir\'e systems as quantum simulators.}
+A moir\'e material realizes a \emph{designer lattice model} in a solid.
+Lattice geometry, hopping, interaction strength and filling are all set by angle, material choice and gates, and the lattice constant is large enough for local probes (STM) to resolve individual moir\'e sites.
+Kennes \emph{et al.}~\cite{Kennes2021} make this point explicitly: moir\'e heterostructures serve as condensed-matter quantum simulators of Hubbard, Kondo-lattice and topological models.
+This is also why they are natural targets for QAQM.
+The relevant effective models are strongly correlated and hard for classical methods, yet compact enough to be encoded on quantum hardware.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{moire_schematic.png}
+  \caption{(a) Two honeycomb lattices twisted by $7^\circ$ (blue, red). The coincidence (AA) regions, circled, form a triangular superlattice of period $L_M$; AB and BA mark the two Bernal-stacked regions.
+  (b) Brillouin zones of the two layers (twist exaggerated to $10^\circ$). Their K points $K_1$ and $K_2$ are separated by $k_\theta$ and form two corners of the small moir\'e Brillouin zone (grey). Paths such as ``$K_1\to K_2$'' in Sec.~\ref{sec:tbg} run along its edge.}
+  \label{fig:moire}
+\end{figure}
+
+%=====================================================================
+\section{Heavy fermions}\label{sec:hf}
+
+\paragraph{The materials.}
+Heavy-fermion compounds are intermetallics that contain rare-earth or actinide ions with partially filled $4f$ or $5f$ shells, e.g.\ Ce, Yb or U compounds such as CeCu$_6$, CeCu$_2$Si$_2$, YbRh$_2$Si$_2$ and UPt$_3$.
+The $f$ orbitals are small and close to the nucleus.
+Their electrons barely overlap with neighbouring atoms, and a strong on-site Coulomb repulsion $U$ fixes their occupation, so each $f$ ion carries a \emph{localized magnetic moment}.
+Around these moments moves a sea of ordinary, broad-band conduction ($c$) electrons from $s$, $p$ and $d$ orbitals.
+
+\paragraph{Kondo effect.}
+A single magnetic moment in a metal couples antiferromagnetically to the conduction electrons with exchange $J$.
+Below the \emph{Kondo temperature}
+\begin{equation}
+  T_K \sim D\,e^{-1/(\rho J)},
+\end{equation}
+where $D$ is the conduction bandwidth and $\rho$ the density of states, the conduction electrons bind to the moment and screen it into a many-body singlet.
+The fingerprints are a resistance minimum followed by a logarithmic rise as temperature decreases, and a sharp Kondo resonance in the spectral function at the Fermi level.
+
+\paragraph{Kondo lattice and the Doniach diagram.}
+In a heavy-fermion compound the moments form a periodic lattice.
+The minimal description is the periodic Anderson model,
+\begin{equation}
+  H = \sum_{\bm k\sigma}\varepsilon_{\bm k}\,c^\dagger_{\bm k\sigma}c_{\bm k\sigma}
+    + \varepsilon_f\sum_{i\sigma} f^\dagger_{i\sigma}f_{i\sigma}
+    + U\sum_i n^f_{i\uparrow}n^f_{i\downarrow}
+    + V_h\sum_{i\sigma}\big(c^\dagger_{i\sigma}f_{i\sigma}+\text{h.c.}\big),
+\end{equation}
+which at large $U$ reduces to the Kondo lattice model with $J\sim V_h^2/U$.
+Two effects of $J$ compete~\cite{Doniach1977}.
+\begin{itemize}
+  \item \textbf{RKKY exchange.} The conduction electrons mediate an RKKY interaction between moments, with scale $T_\mathrm{RKKY}\sim\rho J^2$. It favours \emph{magnetic order} of the local moments.
+  \item \textbf{Kondo screening.} At scale $T_K$, screening quenches the moments and favours a nonmagnetic state.
+\end{itemize}
+For small $\rho J$ RKKY wins and the ground state is magnetic.
+For large $\rho J$ Kondo screening wins and the ground state is a \emph{heavy Fermi liquid}.
+Between them lies a quantum critical point.
+
+\paragraph{The heavy Fermi liquid.}
+In the screened phase the $f$ electrons join the Fermi sea.
+They hybridize coherently with the conduction band and form a very narrow band near the Fermi level, separated by a small hybridization gap.
+The quasiparticles are those of a Fermi liquid, but with effective masses up to $10^2$--$10^3$ times the free-electron mass.
+This appears as an enormous linear specific-heat coefficient $\gamma$ and Pauli susceptibility, a $T^2$ resistivity with a huge prefactor, and a Fermi surface that counts the $f$ electrons (a ``large'' Fermi surface).
+
+\paragraph{Quantum criticality and superconductivity.}
+Tuning pressure, magnetic field or composition drives heavy-fermion compounds through the magnetic quantum critical point.
+Near it they show non-Fermi-liquid behaviour (for example, resistivity linear in $T$ and a logarithmically divergent $\gamma/T$) and, in some theories, a sudden reconstruction of the Fermi surface from small to large~\cite{Lohneysen2007}.
+Unconventional superconductivity frequently appears near this point.
+It was first observed in CeCu$_2$Si$_2$~\cite{Steglich1979} and is believed to be mediated by magnetic fluctuations rather than phonons.
+
+\paragraph{Why emulate heavy fermions in moir\'e systems?}
+In natural compounds the parameters $\varepsilon_f$, $V_h$ and $U$ are fixed by chemistry and tuned only indirectly, by pressure or doping, and the $f$ bands are complicated by crystal fields and spin--orbit coupling.
+Moir\'e systems offer the same ingredients with clean, tunable parameters.
+\begin{itemize}
+  \item The AA-localized flat-band states play the role of $f$ orbitals (one ``site'' per moir\'e cell), with $U$ set by the Coulomb energy at $L_M$.
+  \item Dispersive Dirac bands play the role of the conduction electrons.
+  \item Their hybridization $V_h$ is set by symmetry and by external fields.
+\end{itemize}
+Magic-angle TBG itself can be mapped exactly onto a topological heavy-fermion model of localized $f$ orbitals coupled to dispersive $c$ electrons~\cite{SongBernevig2022}.
+In mirror-symmetric TTG the analogy is even more direct, because the conduction band (the mirror-odd Dirac cone) is decoupled at zero field.
+A gate-controlled displacement field then switches the hybridization on continuously.
+This lets one move across the Doniach diagram with a single knob~\cite{RL2021}.
+The quantities computed in Sec.~\ref{sec:ttg} are the one-body ingredients of this picture:
+\begin{itemize}
+  \item the flat-band splitting $\WG(V)$;
+  \item the localized ($f$-like) versus dispersive ($c$-like) character of the bands;
+  \item their real-space LDOS.
+\end{itemize}
+
+%=====================================================================
+\section{Motivation: from moir\'e flat bands to emulated heavy fermions}
+
+\paragraph{Magic angle.}
+In twisted bilayer graphene the Dirac cones of the two layers are displaced in momentum by $k_\theta$ (Fig.~\ref{fig:moire}b) and hybridize through interlayer tunnelling $w$.
 The competition between kinetic energy $\hbar v_F k_\theta$ and tunnelling is controlled by a single dimensionless number,
 \begin{equation}
   \alpha = \frac{w}{\hbar v_F k_\theta}.
@@ -62,7 +330,7 @@ To lowest order~\cite{BM2011},
 \begin{equation}
   \frac{v^*}{v_F} = \frac{1-3\alpha^2}{1+6\alpha^2}.
 \end{equation}
-In the chiral limit, where the AA tunnelling is switched off ($w_0=0$), the bands become exactly flat at the magic angle~\cite{TKV2019}.
+In the chiral limit, where the AA tunnelling is switched off ($w_0=0$), the bands become exactly flat at the magic angle~\cite{TKV2019} (Sec.~\ref{sec:chiral}).
 When the bandwidth is small, interactions dominate, which gives correlated insulators, superconductivity and magnetism.
 
 \paragraph{Heavy fermions from geometry.}
@@ -85,28 +353,133 @@ The classical calculations here provide reference data for this programme: band 
 For scale, the atomistic TTG cell used below has $7566$ sites, which a quantics site register holds in $\lceil\log_2 7566\rceil=13$ qubits.
 
 %=====================================================================
-\section{Twisted bilayer graphene: continuum model}
+\section{Twisted bilayer graphene: continuum model}\label{sec:tbg}
 
-\subsection{Model}
-We use the Bistritzer--MacDonald Hamiltonian for one valley in a plane-wave basis $\bm k + \bm G$ (cutoff $|\bm G|\le 5.5\,k_\theta$):
+\subsection{The Bistritzer--MacDonald Hamiltonian}
+An atomistic TBG model near $1^\circ$ has about $10^4$ atoms per moir\'e cell.
+Bistritzer and MacDonald~\cite{BM2011} replaced it with a continuum model that keeps only the low-energy Dirac electrons of each layer and a smooth interlayer coupling.
+For one valley it is
 \begin{equation}
-  H = \begin{pmatrix} h_1(\bm k) & T(\bm r)\\ T^\dagger(\bm r) & h_2(\bm k)\end{pmatrix},\qquad
-  T(\bm r) = \sum_{j=1}^{3} T_j\, e^{-i\bm q_j\cdot\bm r},\qquad
-  T_j = w_0\,\sigma_0 + w_1\big(\cos\phi_j\,\sigma_x + \sin\phi_j\,\sigma_y\big),
+  H = \begin{pmatrix} h_{-\theta/2}(\bm k - K_1) & T(\bm r)\\ T^\dagger(\bm r) & h_{+\theta/2}(\bm k - K_2)\end{pmatrix},\qquad
+  h_{\vartheta}(\bm q) = \hbar v_F\,\bm\sigma_\vartheta\cdot\bm q ,
 \end{equation}
-with $\phi_j = 2\pi (j-1)/3$, $w_1=110$\,meV and $\hbar v_F = 5.944$\,eV\,\AA.
-The ratio $w_0/w_1$ sets the relaxation: $w_0/w_1 = 1$ is the rigid case, $0.8$ is relaxed, and $0$ is the chiral limit.
+where each layer is the Dirac Hamiltonian of Sec.~\ref{sec:dirac}, rotated by its own angle and centred at its own Dirac point $K_{1,2}$ (Fig.~\ref{fig:moire}b).
+The physics is in the tunnelling $T(\bm r)$, which rests on three ideas.
+
+\begin{enumerate}
+  \item \textbf{Smooth tunnelling selects three momenta.}
+  The interlayer hopping between two $p_z$ orbitals depends only on their separation and varies on the scale of the interlayer distance ($3.35$\,\AA), so its Fourier transform $t_\perp(\bm p)$ decays quickly with $|\bm p|$.
+  An electron near $K_1$ in layer~1 can tunnel to layer~2 with momentum change equal to a reciprocal-lattice difference.
+  The only processes with the minimal momentum $|\bm p|=|K|$ are the three equivalent ones linking $K_1$ to $K_2$ and its two $C_3$ images.
+  They transfer momenta $\bm q_1,\bm q_2,\bm q_3$, all of length $k_\theta$ and $120^\circ$ apart.
+  All other processes need $|\bm p|\gtrsim2|K|$ and are exponentially weaker, so they are dropped.
+  \item \textbf{Sublattice structure.}
+  The relative position of the A and B sites within each layer gives each process a sublattice-dependent phase, which leads to
+  \begin{equation}
+    T(\bm r) = \sum_{j=1}^{3} T_j\, e^{-i\bm q_j\cdot\bm r},\qquad
+    T_j = w_0\,\sigma_0 + w_1\big(\cos\phi_j\,\sigma_x + \sin\phi_j\,\sigma_y\big),\quad \phi_j = \tfrac{2\pi}{3}(j-1).
+  \end{equation}
+  In real space $T(\bm r)$ is the local stacking: it is maximal for A--A/B--B at AA regions and for A--B at AB regions.
+  The amplitude is $w=t_\perp(|K|)/A_\mathrm{cell}\approx110$\,meV; $w_0$ and $w_1$ distinguish same- and opposite-sublattice tunnelling (Sec.~\ref{sec:chiral}).
+  \item \textbf{Periodicity and the momentum lattice.}
+  Repeated tunnelling with $\pm\bm q_j$ connects a layer-1 plane wave at $\bm k$ to layer-2 states at $\bm k+\bm q_j$, then back to layer 1 at $\bm k+\bm q_j-\bm q_{j'}$, and so on.
+  The reachable momenta form a honeycomb lattice in $k$-space whose reciprocal vectors $\bm G = \bm q_j-\bm q_{j'}$ are the moir\'e reciprocal vectors.
+  The Hamiltonian is therefore exactly periodic with period $L_M$ \emph{even when the twist is incommensurate at the atomic scale}, and Bloch's theorem applies in the moir\'e zone.
+\end{enumerate}
+
+\paragraph{Scaling and validity.}
+Measuring energies in $\hbar v_Fk_\theta$ and lengths in $1/k_\theta$, the spectrum depends only on $\alpha=w_1/(\hbar v_Fk_\theta)$ and $w_0/w_1$ (up to a small $\theta$-dependence of the Pauli-matrix rotation, often dropped).
+The whole angle dependence, including the magic angle, follows from this one number.
+Three approximations underlie the model:
+\begin{itemize}
+  \item the twist is small (a few degrees or less), so that $k_\theta\ll|K|$;
+  \item each layer's band is linear (no trigonal warping or particle--hole asymmetry);
+  \item the two valleys are decoupled, which holds because the moir\'e potential is smooth.
+\end{itemize}
+Lattice relaxation is included effectively through $w_0<w_1$.
+
+\paragraph{Our implementation.}
+We diagonalize $H$ in the plane-wave basis $\bm k+\bm G$ with $|\bm G|\le5.5\,k_\theta$: 37 plane waves $\times$ 2 layers $\times$ 2 sublattices, a $148\times148$ matrix.
+We use $w_1=110$\,meV and $\hbar v_F = 5.944$\,eV\,\AA, and $w_0/w_1 = 1$ (rigid), $0.8$ (relaxed) or $0$ (chiral).
 Both layers are expanded in absolute momentum, so one diagonalization contains both layers' Dirac points.
 An early version used inconsistent momentum labels and gave flat bands that were too wide (about $48$\,meV).
 
+\subsection{The chiral limit}\label{sec:chiral}
+The tunnelling matrix $T_j$ has two parts with different physical origins.
+\begin{itemize}
+  \item $w_0$ multiplies $\sigma_0$: it connects A to A and B to B, i.e.\ it is tunnelling between atoms directly on top of each other, which dominates in the AA regions.
+  \item $w_1$ multiplies $\sigma_x,\sigma_y$: it connects A to B and B to A, the tunnelling that dominates in the AB/BA regions.
+\end{itemize}
+Lattice relaxation shrinks the AA regions, so in real samples $w_0/w_1\approx0.7$--$0.8$.
+The \emph{chiral limit} of Tarnopolsky, Kruchkov and Vishwanath~\cite{TKV2019} takes this to the extreme, $w_0=0$.
+
+\paragraph{Why ``chiral''.}
+With $w_0=0$ every term in the Hamiltonian is off-diagonal in sublattice: the Dirac kinetic terms $\bm\sigma\cdot\bm k$ already are, and now the tunnelling is too.
+The Hamiltonian therefore anticommutes with the sublattice operator, $\{H,\sigma_z\}=0$.
+This is a chiral (sublattice) symmetry, the same one that protects the zero modes of a single graphene sheet.
+In the sublattice basis $(A_1,A_2,B_1,B_2)$,
+\begin{equation}
+  H = \begin{pmatrix} 0 & \mathcal D^\dagger\\ \mathcal D & 0\end{pmatrix},
+\end{equation}
+and every eigenstate at energy $E$ has a partner at $-E$.
+A zero-energy state must be a zero mode of $\mathcal D$ (or $\mathcal D^\dagger$) alone, so it lives entirely on one sublattice.
+
+\paragraph{Exactly flat bands at discrete magic angles.}
+At the moir\'e K point there is always one zero mode $\psi_K(\bm r)$ (the remnant of the Dirac point).
+Tarnopolsky \emph{et al.}\ showed that a zero mode at any other $\bm k$ can be built as $\psi_{\bm k}(\bm r)=f_{\bm k}(z)\,\psi_K(\bm r)$, with $z=x+iy$ and $f_{\bm k}$ a ratio of theta functions.
+Such a function necessarily has a pole somewhere in the cell.
+This construction gives a valid (normalizable) wavefunction only if $\psi_K$ happens to vanish at the pole's position.
+That happens only for a discrete set of couplings, $\alpha = 0.586,\ 2.221,\ 3.751,\dots$
+At these values \emph{every} $\bm k$ has a zero mode, and the two central bands are \emph{exactly} flat at $E=0$.
+Away from the chiral limit ($w_0\ne0$) they acquire a small but finite width.
+
+\paragraph{Physical character.}
+\begin{itemize}
+  \item \textbf{Analogy with Landau levels.} The flat-band wavefunctions are (anti)holomorphic functions of $z$ times a fixed envelope, the same structure as the lowest Landau level of an electron in a magnetic field.
+  \item \textbf{Topology.} Each flat band is polarized on one sublattice and carries Chern number $\pm1$. This is why the chiral limit is the starting point for much of the theory of correlated states and fractional Chern insulators in TBG.
+  \item \textbf{Our numbers.} Our $w_0=0$ curves (Fig.~\ref{fig:ipr}) reach the smallest width near $1.05^\circ$; on the $0.05^\circ$ grid we do not sample the exact magic angle, so the width does not reach zero.
+  \item \textbf{AA concentration.} The flat states are noticeably \emph{less} concentrated on the AA regions than for $w_0>0$ (IPR $1.47$ against $2.8$ at $1^\circ$). Removing the AA tunnelling removes the strongest AA-centred potential.
+\end{itemize}
+
 \subsection{ARPES spectral function}
+\paragraph{What ARPES measures.}
+In angle-resolved photoemission a photon ejects an electron.
+Its energy and emission angle give the electron's binding energy $\omega$ and its in-plane momentum $\bm p$, which is conserved in the process.
+The measured intensity is, up to matrix elements and the Fermi function, the spectral function: the probability of removing an electron with \emph{true} momentum $\bm p$ at energy $\omega$.
+Formally it is the imaginary part of the retarded Green's function of a plane-wave state $|\bm p\rangle$,
+\begin{align}
+  A(\bm p,\omega) &= -\frac1\pi\,\mathrm{Im}\,\langle\bm p|\,(\omega+i\eta-H)^{-1}|\bm p\rangle
+  = \sum_n \big|\langle\bm p|\psi_n\rangle\big|^2\,\frac{\eta/\pi}{(\omega-E_n)^2+\eta^2}\nonumber\\
+  &\xrightarrow{\eta\to0}\;\sum_n \big|\langle\bm p|\psi_n\rangle\big|^2\,\delta(\omega-E_n).
+\end{align}
+In words, $A(\bm p,\omega)$ is the energy-resolved weight of the plane wave $|\bm p\rangle$ in the eigenstates.
+For a perfect crystal with one band, every plane wave sits entirely in one eigenstate, and $A$ is a sharp line tracing $E(\bm p)$.
+In a moir\'e system each eigenstate mixes many plane waves, so the weight of a given $|\bm p\rangle$ is split among several bands.
+The finite width $\eta$ stands in for lifetime and instrumental resolution.
+Interactions would add a self-energy and spread the weight further; these calculations are non-interacting.
+
+\paragraph{The $\bm G=0$ component.}
+A moir\'e eigenstate is not a plane wave.
+At crystal momentum $\bm k$ in the small moir\'e zone it is a superposition of plane waves at $\bm k+\bm G$ for all moir\'e reciprocal vectors $\bm G$, in both layers ($\ell$) and on both sublattices ($s$):
+\begin{equation}
+  |\psi_{n\bm k}\rangle = \sum_{\bm G,\ell,s} c^{(n)}_{\ell s}(\bm k+\bm G)\;|\bm k+\bm G,\ell,s\rangle .
+\end{equation}
+A photoelectron detected at momentum $\bm p$ picks out the single component whose momentum equals $\bm p$.
+Its weight is $|c_{\ell s}(\bm p)|^2$, not the full norm of the state.
+Because our basis uses absolute momentum (Sec.~\ref{sec:tbg}), we can choose the basis seed $\bm k=\bm p$ for every momentum $\bm p$ on the cut.
+The component we need is then exactly the $\bm G=0$ coefficient, $\langle\bm p,\ell|\psi_n\rangle$, summed over sublattices.
+The $\bm G\ne0$ components carry the same band's weight to other momenta $\bm p+\bm G$.
+There they appear as faint replica (``shadow'') bands.
+This bookkeeping is what \emph{unfolding} means.
+Plotting the plain band structure, by contrast, would show every folded band with full weight and would not resemble an ARPES map.
+
+\paragraph{Formula.}
 The unfolded spectral function is
 \begin{equation}
-  A(\bm k,\omega) = \sum_n \Big(\sum_\ell c_\ell\,\big|\langle \bm k,\ell|\psi_n\rangle\big|^2\Big)\,
-  \frac{\eta/\pi}{(\omega-E_n)^2+\eta^2},
+  A(\bm p,\omega) = \sum_n \Big(\sum_{\ell,s} c_\ell\,\big|\langle \bm p,\ell,s|\psi_n\rangle\big|^2\Big)\,
+  \frac{\eta/\pi}{(\omega-E_n)^2+\eta^2}.
 \end{equation}
-where $\langle\bm k,\ell|\psi_n\rangle$ is the $\bm G=0$ component in layer $\ell$.
-The weight $c_2=0.5$ on the lower layer mimics photoemission surface sensitivity.
+The layer weight $c_2=0.5$ on the lower layer mimics the surface sensitivity of photoemission: electrons from the buried layer are attenuated.
 $\eta$ is a Lorentzian broadening (5--20\,meV), scaled with the energy window.
 Figure~\ref{fig:arpes} shows cuts along the line connecting the two layers' Dirac points $K_1\to K_2$.
 At large angles the spectrum consists of two Dirac cones with a hybridization gap where they cross.
@@ -144,7 +517,7 @@ The chiral limit gives the least concentrated flat bands (IPR $1.47$ at $1.0^\ci
 \end{figure}
 
 %=====================================================================
-\section{Twisted trilayer graphene: reproducing Ramires \& Lado}
+\section{Twisted trilayer graphene: reproducing Ramires \& Lado}\label{sec:ttg}
 
 \subsection{The target}
 The paper uses an atomistic tight-binding model of mirror-symmetric TTG at $\theta\approx1.6^\circ$ with
@@ -158,12 +531,38 @@ We aim to reproduce:
 The paper defines $\WG$ only graphically through an inset, and it does not give the decay length of the interlayer hopping.
 
 \subsection{Continuum model}
-The continuum TTG model reuses the TBG blocks:
+\paragraph{Construction.}
+The continuum TTG model is built from the same pieces as the Bistritzer--MacDonald model, extended to three layers.
+\begin{itemize}
+  \item \textbf{Layers.} Each layer is a Dirac Hamiltonian $D$ near its own Dirac point. Top and bottom are aligned, so they share the same rotation and the same Dirac point $K_\mathrm{out}$, while the middle layer is twisted by $\theta$ and has its Dirac point at $K_\mathrm{mid}$.
+  \item \textbf{Couplings.} The middle layer couples to each outer layer through the moir\'e tunnelling $X$, the TBG $T(\bm r)$ with its three momentum transfers. Because top and bottom have the same orientation relative to the middle, both couplings are \emph{identical}.
+  \item \textbf{No direct top--bottom hopping.} The outer layers are two interlayer spacings apart, so their direct coupling is neglected.
+  \item \textbf{Bias.} The displacement field puts $\pm V/2$ on the outer layers.
+\end{itemize}
+In the layer basis (top, middle, bottom), each block being a plane-wave $\times$ sublattice matrix,
 \begin{equation}
-  H = \begin{pmatrix} D_\mathrm{out}+V/2 & X^\dagger & 0\\ X & D_\mathrm{mid} & X\\ 0 & X^\dagger & D_\mathrm{out}-V/2\end{pmatrix},
+  H = \begin{pmatrix} D_\mathrm{out}+V/2 & X^\dagger & 0\\ X & D_\mathrm{mid} & X\\ 0 & X^\dagger & D_\mathrm{out}-V/2\end{pmatrix}.
 \end{equation}
-with $\theta=1.6^\circ$, $w_0=w_1=110$\,meV, $\hbar v_F = \tfrac32 t a_{cc}$ ($t=3$\,eV) and energy unit $\tp=0.45$\,eV.
-It reproduces the qualitative physics (Figs.~\ref{fig:ttgcont1} and~\ref{fig:ttgcont2}):
+
+\paragraph{Mirror decomposition.}
+At $V=0$ the model is symmetric under the mirror $M_z$ that exchanges top and bottom.
+Rotating to the mirror-even and mirror-odd combinations
+$\psi_\pm=(\psi_\mathrm{top}\pm\psi_\mathrm{bot})/\sqrt2$, the Hamiltonian becomes, in the basis (middle, even, odd),
+\begin{equation}
+  H = \begin{pmatrix} D_\mathrm{mid} & \sqrt2\,X & 0\\ \sqrt2\,X^\dagger & D_\mathrm{out} & V/2\\ 0 & V/2 & D_\mathrm{out}\end{pmatrix}.
+\end{equation}
+This form shows the whole physics of the model.
+\begin{itemize}
+  \item \textbf{The (middle, even) block is a twisted bilayer} with tunnelling enhanced by $\sqrt2$. Its magic condition $\sqrt2\,w/(\hbar v_Fk_\theta)\approx0.586$ is met at a twist angle about $\sqrt2$ times larger than in TBG, about $1.5^\circ$. This block supplies the flat bands, localized on the AA regions.
+  \item \textbf{The odd block is a bare Dirac cone} at $K_\mathrm{out}$. The middle layer cannot couple to it because the contributions from top and bottom cancel. It supplies the dispersive conduction electrons.
+  \item \textbf{The bias couples the two sectors} through the constant, momentum-independent matrix element $V/2$, which mixes the TBG-like states with the Dirac cone at the same momentum. Tuning $V$ therefore tunes the hybridization between the localized ($f$-like) and itinerant ($c$-like) electrons: the heavy-fermion analogy of Sec.~\ref{sec:hf}.
+\end{itemize}
+
+\paragraph{Implementation.}
+We use $\theta=1.6^\circ$, $w_0=w_1=110$\,meV, $\hbar v_F = \tfrac32 t a_{cc}$ ($t=3$\,eV), the same plane-wave cutoff as for TBG, and energy unit $\tp=0.45$\,eV.
+Only one graphene valley is diagonalized; the other valley's bands follow from time reversal, $E_{K'}(\bm k)=E_K(-\bm k)$.
+The flat-band LDOS uses a Gaussian broadening.
+The model reproduces the qualitative physics (Figs.~\ref{fig:ttgcont1} and~\ref{fig:ttgcont2}):
 \begin{itemize}
   \item flat bands coexisting with a Dirac cone at $V=0$;
   \item valley-resolved hybridization at $V=0.6\,\tp$;
@@ -188,21 +587,98 @@ In the atomistic model this crossing becomes an anticrossing (Sec.~\ref{sec:atom
 \end{figure}
 
 \subsection{Atomistic model}\label{sec:atom}
-We build the commensurate TTG cell with \texttt{pyqula}~\cite{pyqula}
-(\texttt{twisted\_multilayer(m0=20, rot=[1,0,1])}: $\theta=1.6135^\circ$, $N=7566$ sites, layers at $z=-d,0,d$ with $d=3a_{cc}$).
-The Hamiltonian is
+\paragraph{What a tight-binding model is.}
+A tight-binding model describes electrons hopping between atomic orbitals rather than moving through continuous space.
+For graphene's low-energy physics one orbital per atom suffices: the carbon $p_z$ orbital, which forms the $\pi$ bands.
+The Hamiltonian is then a matrix indexed by atoms,
 \begin{equation}
-  H = -t\sum_{\langle ij\rangle_\parallel} c_i^\dagger c_j
-      + \sum_{ij,\ \text{interlayer}} \tp\,\frac{\Delta z_{ij}^2}{r_{ij}^2}\,e^{-\beta(r_{ij}-d)}\,c_i^\dagger c_j
-      + \sum_i \frac{V}{2}\frac{z_i}{d}\,n_i ,
+  H = \sum_{ij} t_{ij}\,c_i^\dagger c_j + \sum_i \epsilon_i\,n_i ,
 \end{equation}
-with $t=1$.
-We compute eigenstates near the flat bands with shift-invert Lanczos (\texttt{scipy eigsh}) and evaluate three observables:
+where $c_i^\dagger$ creates an electron in the $p_z$ orbital of atom $i$, $t_{ij}$ is the \emph{hopping integral} (the overlap-weighted matrix element of the Hamiltonian between orbitals $i$ and $j$), and $\epsilon_i$ is an on-site energy.
+Unlike the continuum model, nothing is linearized or averaged.
+The model contains the full graphene bands (not just the Dirac cones), both valleys and their possible mixing, and every lattice-scale detail of the twisted geometry, at the price of one matrix row per atom.
+
+\paragraph{The hopping function.}
+For $p_z$ orbitals the hopping depends on the vector $\bm r_{ij}$ between the atoms.
+The Slater--Koster form splits it into a $\pi$ bond (orbitals side by side, dominant within a layer) and a $\sigma$ bond (orbitals end to end, dominant between layers):
+\begin{equation}
+  t(\bm r) = V_{pp\pi}(r)\,\Big(1-\frac{\Delta z^2}{r^2}\Big) + V_{pp\sigma}(r)\,\frac{\Delta z^2}{r^2},
+\end{equation}
+with amplitudes that decay exponentially with distance.
+\texttt{pyqula}'s \texttt{twisted\_matrix} uses exactly this structure, in units of the in-plane distance $a_{cc}$:
+\begin{equation}
+  t_{ij} = -t\,\frac{\Delta x^2+\Delta y^2}{r^2}\,e^{-\lambda(r-1)}\,e^{-\lambda_z\Delta z^2}
+           \;-\;\tp\,\frac{\Delta z^2}{r^2}\,e^{-\beta(r-d)},\qquad r<5\,a_{cc}.
+\end{equation}
+\begin{itemize}
+  \item \textbf{In-plane term.} With $t=1$, $\lambda=12$ and $\lambda_z=10$ it is effectively nearest-neighbour graphene: second neighbours get $\sim1.5\times10^{-4}\,t$, and the factor $e^{-\lambda_z\Delta z^2}$ removes it between layers.
+  \item \textbf{Interlayer term.} Its strength $\tp$ is the hopping between atoms directly on top of each other (at distance $d=3a_{cc}$, the model's interlayer spacing). Its decay rate $\beta$ (\texttt{lambi} in \texttt{pyqula}) controls how fast the hopping falls off for laterally displaced pairs. Because the stacking varies across the moir\'e cell, $\beta$ sets how strongly the AA and AB regions differ, so $\tp$ and $\beta$ together play the role of $w_0$, $w_1$ in the continuum model.
+\end{itemize}
+\paragraph{The interlayer hopping $\tp$.}
+The symbol $\tp$ (``t-perp'', transverse or perpendicular hopping) is the hopping amplitude for an electron to move \emph{between} layers, perpendicular to the sheets.
+The in-plane $t$ moves it within a layer.
+\begin{itemize}
+  \item \textbf{Size.} $\tp$ is defined for a vertical pair of atoms, one directly above the other. In Bernal bilayer graphene and graphite the corresponding parameter (usually called $\gamma_1$) is about $0.35$--$0.4$\,eV, roughly $t/8$. The paper quotes $\tp\approx0.15\,t\approx0.45$\,eV; our best fits, $\tp=0.13\,t\approx0.35$--$0.39$\,eV for $t=2.7$--$3$\,eV, are in the same range.
+  \item \textbf{Why it is the energy unit.} The paper measures energies and bias in units of $\tp$ because the interlayer coupling sets the scale of everything moir\'e-related: hybridization gaps, flat-band separation and the bias $V$ needed to mix the sectors.
+  \item \textbf{Relation to $w$.} In the continuum model the same physics appears as $w\approx110$\,meV, roughly a third of $\tp$. Only the Fourier component of the interlayer hopping at momentum $|K|$ couples the Dirac cones, and the lateral decay of the hopping (rate $\beta$) suppresses that component.
+\end{itemize}
+In the continuum picture, the Bistritzer--MacDonald amplitude is, up to normalization, the Fourier transform of this interlayer hopping at momentum $|K|$.
+This is why a smaller $\beta$ (longer-range hopping, smoother in real space but with less weight at $|K|$) does not simply mean stronger coupling, as our scans show.
+
+\paragraph{Electric field.}
+The bias enters as an on-site energy proportional to height, $\epsilon_i = (V/2)(z_i/d)$: $+V/2$ on the top layer, $0$ on the middle and $-V/2$ on the bottom.
+
+\paragraph{Commensurate supercell and Bloch Hamiltonian.}
+A generic twist angle gives a quasiperiodic structure with no exact repetition.
+To use Bloch's theorem we choose \emph{commensurate} angles, where the two lattices realign exactly after a finite supercell.
+For the family used by \texttt{pyqula} with integer $m_0$,
+\begin{equation}
+  \cos\theta = \frac{3m_0^2+3m_0+\tfrac12}{3m_0^2+3m_0+1},\qquad
+  N_\text{layer} = 2\,(3m_0^2+3m_0+1).
+\end{equation}
+For $m_0=20$ this gives $\theta=1.6135^\circ$ and $2522$ atoms per layer.
+The supercell is exactly the moir\'e cell, so the trilayer (\texttt{twisted\_multilayer(m0=20, rot=[1,0,1])}, outer layers aligned) has $N=7566$ atoms.
+Each crystal momentum $\bm k$ of the moir\'e Brillouin zone gives a sparse $7566\times7566$ Bloch matrix $H(\bm k)$, in which hoppings that cross the cell boundary pick up phases $e^{i\bm k\cdot\bm R}$.
+Energies are quoted in units of $\tp$ (with $t=1$ and $\tp=0.13$, so $\tp\approx0.35$\,eV for $t=2.7$\,eV).
+
+\paragraph{Numerics.}
+Full diagonalization of a $7566\times7566$ matrix at each of many $\bm k$ points would be wasteful, since only a few dozen states near the flat bands matter.
+We use shift-invert Lanczos (\texttt{scipy.sparse.linalg.eigsh} with \texttt{sigma} set to the flat-band energy).
+It factorizes $H-\sigma$ once and returns the $\sim40$ eigenpairs closest to $\sigma$ in a few seconds per $\bm k$.
+From the eigenvectors we evaluate four observables:
 \begin{itemize}
   \item the valley operator (\texttt{pyqula}'s Haldane-like valley operator, diagonalized within degenerate subspaces);
   \item the layer polarization $L=P_\mathrm{top}-P_\mathrm{bot}$;
-  \item the atomic IPR $N\sum_i|\psi_i|^4$.
+  \item the atomic IPR $N\sum_i|\psi_i|^4$, which is 1 for a state spread evenly over all $N$ atoms and larger the more it concentrates;
+  \item the local density of states (LDOS), described next.
 \end{itemize}
+
+\paragraph{Local density of states.}
+The ordinary density of states $\rho(\omega)=\sum_{n\bm k}\delta(\omega-E_{n\bm k})$ counts how many states exist at energy $\omega$.
+The \emph{local} density of states resolves this count in space:
+\begin{equation}
+  \rho(\bm r,\omega) = \sum_{n\bm k}\big|\psi_{n\bm k}(\bm r)\big|^2\,\delta(\omega-E_{n\bm k})
+  = -\frac1\pi\,\mathrm{Im}\,G^R(\bm r,\bm r;\omega),
+\end{equation}
+i.e.\ how much of the spectral weight at energy $\omega$ sits at position $\bm r$.
+Integrating over space recovers $\rho(\omega)$.
+\begin{itemize}
+  \item \textbf{Relation to the spectral function.} The LDOS is the real-space counterpart of $A(\bm p,\omega)$: the spectral function projects onto plane waves (what ARPES sees), the LDOS onto positions.
+  \item \textbf{Measurement.} The LDOS is what scanning tunnelling microscopy measures: the differential conductance $dI/dV$ at bias $eV=\omega$ is, to a good approximation, proportional to the LDOS under the tip. STM maps of magic-angle samples indeed show the flat-band weight concentrated on the AA regions.
+  \item \textbf{Why we compute it.} The LDOS shows directly which states are localized ($f$-like) and which are extended ($c$-like) at a given energy, the central distinction of the heavy-fermion picture.
+\end{itemize}
+
+In practice the $\delta$ function is broadened and the $\bm k$ sum is done on a finite grid.
+\begin{itemize}
+  \item \textbf{Continuum model.} We use a Gaussian of width $\eta$ and the density reconstructed from the plane-wave coefficients.
+  \item \textbf{Atomistic model.}
+  \begin{itemize}
+    \item We sum $|\psi_{n\bm k}(i)|^2$ over atoms $i$ for all states in an energy \emph{window}, on a $6\times6$ $\bm k$-grid.
+    \item We add the three layers.
+    \item We bin the atomic weights on a real-space grid and smooth them over a few \AA.
+  \end{itemize}
+\end{itemize}
+To compare maps quantitatively we quote the contrast LDOS(AA)/LDOS(AB) between the moir\'e cell corner and the Bernal region: large for AA-confined states, close to 1 for states spread evenly over the cell.
 
 \paragraph{Defining $\WG$.}
 Taking $\WG$ to be the splitting of the two levels nearest the flat-band centre gave unstable results.
@@ -347,11 +823,28 @@ CPU state-vector simulation with MPI-distributed Qulacs is being considered for 
   \item \texttt{scratch/pq\_scan.py} and \texttt{scratch/pq\_fine\_scan.py} (parameter scans).
 \end{itemize}
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{BM2011} R.~Bistritzer and A.~H.~MacDonald, Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{108}, 12233 (2011).
 \bibitem{TKV2019} G.~Tarnopolsky, A.~J.~Kruchkov, and A.~Vishwanath, Phys.\ Rev.\ Lett.\ \textbf{122}, 106405 (2019).
 \bibitem{RL2021} A.~Ramires and J.~L.~Lado, Phys.\ Rev.\ Lett.\ \textbf{127}, 026401 (2021), \href{https://arxiv.org/abs/2102.03312}{arXiv:2102.03312}.
 \bibitem{pyqula} J.~L.~Lado, \texttt{pyqula}, \url{https://github.com/joselado/pyqula}.
+\bibitem{Cao2018a} Y.~Cao \emph{et al.}, Nature \textbf{556}, 80 (2018).
+\bibitem{Cao2018b} Y.~Cao \emph{et al.}, Nature \textbf{556}, 43 (2018).
+\bibitem{Sharpe2019} A.~L.~Sharpe \emph{et al.}, Science \textbf{365}, 605 (2019).
+\bibitem{Serlin2020} M.~Serlin \emph{et al.}, Science \textbf{367}, 900 (2020).
+\bibitem{Park2021} J.~M.~Park \emph{et al.}, Nature \textbf{590}, 249 (2021).
+\bibitem{Hao2021} Z.~Hao \emph{et al.}, Science \textbf{371}, 1133 (2021).
+\bibitem{Regan2020} E.~C.~Regan \emph{et al.}, Nature \textbf{579}, 359 (2020).
+\bibitem{Tang2020} Y.~Tang \emph{et al.}, Nature \textbf{579}, 353 (2020).
+\bibitem{Cai2023} J.~Cai \emph{et al.}, Nature \textbf{622}, 63 (2023).
+\bibitem{Park2023} H.~Park \emph{et al.}, Nature \textbf{622}, 74 (2023).
+\bibitem{Lu2024} Z.~Lu \emph{et al.}, Nature \textbf{626}, 759 (2024).
+\bibitem{AndreiMacDonald2020} E.~Y.~Andrei and A.~H.~MacDonald, Nat.\ Mater.\ \textbf{19}, 1265 (2020).
+\bibitem{Kennes2021} D.~M.~Kennes \emph{et al.}, Nat.\ Phys.\ \textbf{17}, 155 (2021).
+\bibitem{Doniach1977} S.~Doniach, Physica B+C \textbf{91}, 231 (1977).
+\bibitem{Lohneysen2007} H.~v.~L\"ohneysen, A.~Rosch, M.~Vojta, and P.~W\"olfle, Rev.\ Mod.\ Phys.\ \textbf{79}, 1015 (2007).
+\bibitem{Steglich1979} F.~Steglich \emph{et al.}, Phys.\ Rev.\ Lett.\ \textbf{43}, 1892 (1979).
+\bibitem{SongBernevig2022} Z.-D.~Song and B.~A.~Bernevig, Phys.\ Rev.\ Lett.\ \textbf{129}, 047601 (2022).
 \end{thebibliography}
 
 \end{document}
