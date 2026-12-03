@@ -64,8 +64,12 @@ def summary():
     pars = sorted({(float(f.split("_ti")[1].split("_lam")[0]), float(f.split("_lam")[1][:-4])) for f in files})
     tis = sorted({p[0] for p in pars})
     lams = sorted({p[1] for p in pars})
-    fig, axs = plt.subplots(1, len(tis), figsize=(3.6 * len(tis), 3.6), sharey=True)
-    axs = np.atleast_1d(axs)
+    ncol = 3
+    nrow = -(-len(tis) // ncol)
+    fig, axs = plt.subplots(nrow, ncol, figsize=(4.2 * ncol, 3.6 * nrow), sharey=True)
+    axs = np.atleast_1d(axs).ravel()
+    for ax in axs[len(tis):]:
+        ax.axis("off")
     for ax, ti in zip(axs, tis):
         for k, lam in enumerate(lams):
             fn = f"{OUT}/w_ti{ti:g}_lam{lam:g}.npz"

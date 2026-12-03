@@ -1,0 +1,357 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\graphicspath{{../}{../scratch/}}
+
+\newcommand{\tp}{t_\perp}
+\newcommand{\WG}{W_\Gamma}
+
+\title{Flat bands and emulated heavy fermions in twisted graphene:\\
+  continuum and atomistic calculations as QAQM background}
+\author{Antti Ker\"anen}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+These notes collect a set of small calculations made to understand the physics behind the QAQM project
+(Research Council of Finland application 380057).
+Part~1 covers twisted bilayer graphene (TBG) in the Bistritzer--MacDonald continuum model.
+It computes the unfolded ARPES spectral function as a function of twist angle, the real-space density of the flat bands,
+and their inverse participation ratio (IPR).
+Part~2 attempts to reproduce Ramires and Lado, \emph{Emulating heavy fermions in twisted trilayer graphene},
+PRL \textbf{127}, 026401 (2021), first with a continuum model and then atomistically with \texttt{pyqula}.
+The continuum model gives the bias-tuned flattening but only a single dip in the $\Gamma$-point splitting $\WG(V)$.
+The atomistic model reproduces the double dip and the bump of the paper's Fig.~1(e) for
+$\tp\approx0.13\,t$ and $\beta\approx 6$--$6.25$, provided $\WG$ is defined as the middle gap of the
+12-state flat-band manifold at $\Gamma$.
+The paper's stronger contrast between localized and dispersive modes in Fig.~2(c,d) is not reproduced.
+The code and figures are in the repository \texttt{ake0123/qaqm-moire-study}.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{Motivation}
+
+\paragraph{Moir\'e flat bands.}
+Rotating one graphene layer by a small angle $\theta$ relative to another produces a moir\'e superlattice with period
+\begin{equation}
+  L_M = \frac{a}{2\sin(\theta/2)}, \qquad a = 2.46~\text{\AA},
+\end{equation}
+which is about $13$\,nm at $\theta\approx1^\circ$.
+The Dirac cones of the two layers are displaced in momentum by $k_\theta = 2|K|\sin(\theta/2)$ and hybridize through interlayer tunnelling $w$.
+The competition between kinetic energy $\hbar v_F k_\theta$ and tunnelling is controlled by a single dimensionless number,
+\begin{equation}
+  \alpha = \frac{w}{\hbar v_F k_\theta}.
+\end{equation}
+At the \emph{magic angle}, $\alpha\approx0.586$, which gives $\theta\approx1.06^\circ$ for $w=110$\,meV and $\hbar v_F=5.944$\,eV\,\AA,
+the Dirac velocity vanishes and the two central bands become nearly flat.
+To lowest order~\cite{BM2011},
+\begin{equation}
+  \frac{v^*}{v_F} = \frac{1-3\alpha^2}{1+6\alpha^2}.
+\end{equation}
+In the chiral limit, where the AA tunnelling is switched off ($w_0=0$), the bands become exactly flat at the magic angle~\cite{TKV2019}.
+When the bandwidth is small, interactions dominate, which gives correlated insulators, superconductivity and magnetism.
+
+\paragraph{Heavy fermions from geometry.}
+In mirror-symmetric twisted trilayer graphene (TTG), the top and bottom layers are aligned and the middle layer is twisted.
+The outer layers combine into a mirror-even and a mirror-odd sector:
+\begin{itemize}
+  \item the even combination $(\psi_\mathrm{top}+\psi_\mathrm{bot})/\sqrt2$ couples to the middle layer with tunnelling $\sqrt2\,w$, forming a TBG with an enhanced magic angle of about $1.5$--$1.6^\circ$;
+  \item the odd combination is a decoupled Dirac cone.
+\end{itemize}
+A perpendicular electric field (bias $\pm V/2$ on the outer layers) breaks the mirror symmetry and couples the two sectors.
+This gives a localized flat band (like $f$ electrons) coexisting with dispersive Dirac electrons (like conduction electrons), with an electrically tunable coupling.
+Ramires and Lado~\cite{RL2021} used this to argue that TTG can emulate heavy-fermion physics.
+In their picture, the field controls the effective exchange between local moments and drives the system from a magnetic regime into a heavy-fermion regime through a quantum critical point.
+
+\paragraph{Relevance for QAQM.}
+QAQM proposes quantum algorithms for exactly this class of problems.
+The plan is to encode $2^N$ lattice sites in $N$ qubits (quantics encoding), compress operators and states as tensor trains (TCI, MPS/MPO), and compile them to circuits.
+The spectral function $A(\bm k,\omega)$ is the common observable.
+The classical calculations here provide reference data for this programme: band structures, spectral functions, local densities of states and the bias dependence of $\WG$.
+For scale, the atomistic TTG cell used below has $7566$ sites, which a quantics site register holds in $\lceil\log_2 7566\rceil=13$ qubits.
+
+%=====================================================================
+\section{Twisted bilayer graphene: continuum model}
+
+\subsection{Model}
+We use the Bistritzer--MacDonald Hamiltonian for one valley in a plane-wave basis $\bm k + \bm G$ (cutoff $|\bm G|\le 5.5\,k_\theta$):
+\begin{equation}
+  H = \begin{pmatrix} h_1(\bm k) & T(\bm r)\\ T^\dagger(\bm r) & h_2(\bm k)\end{pmatrix},\qquad
+  T(\bm r) = \sum_{j=1}^{3} T_j\, e^{-i\bm q_j\cdot\bm r},\qquad
+  T_j = w_0\,\sigma_0 + w_1\big(\cos\phi_j\,\sigma_x + \sin\phi_j\,\sigma_y\big),
+\end{equation}
+with $\phi_j = 2\pi (j-1)/3$, $w_1=110$\,meV and $\hbar v_F = 5.944$\,eV\,\AA.
+The ratio $w_0/w_1$ sets the relaxation: $w_0/w_1 = 1$ is the rigid case, $0.8$ is relaxed, and $0$ is the chiral limit.
+Both layers are expanded in absolute momentum, so one diagonalization contains both layers' Dirac points.
+An early version used inconsistent momentum labels and gave flat bands that were too wide (about $48$\,meV).
+
+\subsection{ARPES spectral function}
+The unfolded spectral function is
+\begin{equation}
+  A(\bm k,\omega) = \sum_n \Big(\sum_\ell c_\ell\,\big|\langle \bm k,\ell|\psi_n\rangle\big|^2\Big)\,
+  \frac{\eta/\pi}{(\omega-E_n)^2+\eta^2},
+\end{equation}
+where $\langle\bm k,\ell|\psi_n\rangle$ is the $\bm G=0$ component in layer $\ell$.
+The weight $c_2=0.5$ on the lower layer mimics photoemission surface sensitivity.
+$\eta$ is a Lorentzian broadening (5--20\,meV), scaled with the energy window.
+Figure~\ref{fig:arpes} shows cuts along the line connecting the two layers' Dirac points $K_1\to K_2$.
+At large angles the spectrum consists of two Dirac cones with a hybridization gap where they cross.
+As $\theta\to1.05^\circ$ the central bands collapse into a single nondispersive line at $E\approx0$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{tbg_arpes_cuts.png}
+  \caption{Unfolded ARPES $A(\bm k,\omega)$ of TBG along $K_1\to K_2$ for $\theta = 5^\circ$ to $1.05^\circ$ ($w_0/w_1=0.8$).}
+  \label{fig:arpes}
+\end{figure}
+
+\subsection{Real-space density and IPR}
+The density of the two central bands, summed over the moir\'e Brillouin zone, peaks on the AA regions (Fig.~\ref{fig:density}).
+The peak-to-mean ratio grows from $1.5$ at $3^\circ$ to $2.8$ at $1.5^\circ$ and $5.0$ at $1.05^\circ$.
+We quantify this concentration with the moir\'e-cell IPR $\langle\rho^2\rangle/\langle\rho\rangle^2$, which equals 1 for a uniform density (Fig.~\ref{fig:ipr}).
+
+The flat-band states concentrate strongly on AA sites but remain extended Bloch states.
+The concentration keeps increasing \emph{below} the magic angle (rigid case: IPR $2.83$ at $1.0^\circ$, maximum $3.1$ near $0.8^\circ$), while the bandwidth is smallest \emph{at} it: $2.2$\,meV at $1.10^\circ$ on the $0.05^\circ$ grid.
+Flatness and localization are therefore related but distinct.
+The chiral limit gives the least concentrated flat bands (IPR $1.47$ at $1.0^\circ$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{tbg_flatband_density.png}
+  \caption{Density of the two central bands ($w_0/w_1=0.8$) at $3^\circ$, $1.5^\circ$ and $1.05^\circ$; AA, AB and BA stacking sites are marked.}
+  \label{fig:density}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{tbg_ipr.png}
+  \caption{Left: IPR of the flat bands and the first remote band versus twist angle for rigid, relaxed and chiral tunnelling. Right: central-band width.}
+  \label{fig:ipr}
+\end{figure}
+
+%=====================================================================
+\section{Twisted trilayer graphene: reproducing Ramires \& Lado}
+
+\subsection{The target}
+The paper uses an atomistic tight-binding model of mirror-symmetric TTG at $\theta\approx1.6^\circ$ with
+$\tp\approx0.15\,t$; energies are in units of $\tp$.
+We aim to reproduce:
+\begin{itemize}
+  \item Fig.~1(c,d): bands at $V=0$ and $V=0.6\,\tp$;
+  \item Fig.~1(e): the $\Gamma$-point splitting $\WG(V)/\WG(0)$, which has two dips near $V\approx0.62$ and $0.77$ separated by a bump near $0.70$ and recovers to about $1.15$ at $V=\tp$ (values read by eye);
+  \item Fig.~2: layer polarization, localization and the real-space LDOS of the flat and dispersive modes.
+\end{itemize}
+The paper defines $\WG$ only graphically through an inset, and it does not give the decay length of the interlayer hopping.
+
+\subsection{Continuum model}
+The continuum TTG model reuses the TBG blocks:
+\begin{equation}
+  H = \begin{pmatrix} D_\mathrm{out}+V/2 & X^\dagger & 0\\ X & D_\mathrm{mid} & X\\ 0 & X^\dagger & D_\mathrm{out}-V/2\end{pmatrix},
+\end{equation}
+with $\theta=1.6^\circ$, $w_0=w_1=110$\,meV, $\hbar v_F = \tfrac32 t a_{cc}$ ($t=3$\,eV) and energy unit $\tp=0.45$\,eV.
+It reproduces the qualitative physics (Figs.~\ref{fig:ttgcont1} and~\ref{fig:ttgcont2}):
+\begin{itemize}
+  \item flat bands coexisting with a Dirac cone at $V=0$;
+  \item valley-resolved hybridization at $V=0.6\,\tp$;
+  \item AA-localized flat states.
+\end{itemize}
+However, $\WG$, defined as the splitting of the two $C_3$ singlets at $\Gamma$, has a \emph{single} dip that goes exactly to zero at $V\approx0.6\,\tp$.
+The singlets cross exactly in the continuum model, presumably because of its additional emergent symmetries.
+In the atomistic model this crossing becomes an anticrossing (Sec.~\ref{sec:atom}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ttg_fig1.png}
+  \caption{Continuum TTG, cf.\ paper Fig.~1(c--e). $\WG(0)=43$\,meV.}
+  \label{fig:ttgcont1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{ttg_fig2.png}
+  \caption{Continuum TTG at $V=0.6\,\tp$, cf.\ paper Fig.~2. LDOS contrast: $23.8$ (flat) against $11.1$ (dispersive).}
+  \label{fig:ttgcont2}
+\end{figure}
+
+\subsection{Atomistic model}\label{sec:atom}
+We build the commensurate TTG cell with \texttt{pyqula}~\cite{pyqula}
+(\texttt{twisted\_multilayer(m0=20, rot=[1,0,1])}: $\theta=1.6135^\circ$, $N=7566$ sites, layers at $z=-d,0,d$ with $d=3a_{cc}$).
+The Hamiltonian is
+\begin{equation}
+  H = -t\sum_{\langle ij\rangle_\parallel} c_i^\dagger c_j
+      + \sum_{ij,\ \text{interlayer}} \tp\,\frac{\Delta z_{ij}^2}{r_{ij}^2}\,e^{-\beta(r_{ij}-d)}\,c_i^\dagger c_j
+      + \sum_i \frac{V}{2}\frac{z_i}{d}\,n_i ,
+\end{equation}
+with $t=1$.
+We compute eigenstates near the flat bands with shift-invert Lanczos (\texttt{scipy eigsh}) and evaluate three observables:
+\begin{itemize}
+  \item the valley operator (\texttt{pyqula}'s Haldane-like valley operator, diagonalized within degenerate subspaces);
+  \item the layer polarization $L=P_\mathrm{top}-P_\mathrm{bot}$;
+  \item the atomic IPR $N\sum_i|\psi_i|^4$.
+\end{itemize}
+
+\paragraph{Defining $\WG$.}
+Taking $\WG$ to be the splitting of the two levels nearest the flat-band centre gave unstable results.
+What works is the \emph{middle gap} of the 12-state flat-band manifold at $\Gamma$, i.e.\ $E_7-E_6$ of the 12 levels.
+As $V$ grows, two pairs of levels approach the centre.
+They anticross at the first dip, cross, and approach again at the second dip; the bump is the reopening in between (right panel of Fig.~\ref{fig:fig1e}).
+This definition is an inference and should be checked against the paper's inset.
+
+\paragraph{Hypotheses ruled out.}
+\begin{itemize}
+  \item \emph{Valley splitting.} Valley-resolved levels at $\Gamma$ are degenerate to about $10^{-6}\,\tp$.
+  \item \emph{$C_3$ breaking.} \texttt{pyqula} twists about a C--C bond centre, so $C_3$ is not exact, but the resulting splittings are also about $10^{-6}\,\tp$.
+\end{itemize}
+Neither effect can produce the double dip.
+
+\paragraph{Parameter scans.}
+A coarse scan over $\tp\in\{0.15,0.18,0.21\}$ and $\beta\in\{6,7,8\}$ showed the wrong level ordering for $\tp\ge0.15$: a single crossing, or none.
+The double dip appears only at weaker coupling, $\tp\approx0.12$--$0.13$ (Fig.~\ref{fig:scan}).
+A fine $5\times5$ scan with bias step $0.01$ in $0.5\le V\le0.9$ is summarized in Table~\ref{tab:fine} and Fig.~\ref{fig:finescan}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{pq_scan_middlegap.png}
+  \caption{Middle gap of the 12-state $\Gamma$ manifold versus bias for the coarse $(\tp,\beta)$ grids. Stars mark the paper's Fig.~1(e).}
+  \label{fig:scan}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Fine scan: positions $V$ (in units of $\tp$) and values $W/W_0$ of the minima and the maximum of $\WG(V)/\WG(0)$, and $\WG(0)=W_0$ in units of $\tp$.
+A dash means there is no feature in $0.45<V<0.95$.}
+\label{tab:fine}
+\begin{tabular}{llllll}
+\toprule
+$\tp/t$ & $\beta$ & minima & maximum & $W(1)/W_0$ & $W_0$\\
+\midrule
+0.120 & 5.5--6.0 & -- & -- & 0.04--0.06 & 0.25--0.21\\
+0.120 & 6.5 & 0.86 (0.047) & 0.90 (0.088) & 0.12 & 0.172\\
+0.125 & 5.75 & 0.85, 0.90 & 0.89 (0.082) & 0.23 & 0.173\\
+0.125 & 6.0 & 0.80, 0.88 & 0.85 (0.103) & 0.35 & 0.152\\
+0.125 & 6.5 & 0.72, 0.83 & 0.78 (0.160) & 0.64 & 0.118\\
+0.130 & 5.5 & 0.78, 0.84 & 0.81 (0.097) & 0.50 & 0.146\\
+0.130 & 5.75 & 0.72, 0.80 & 0.76 (0.120) & 0.72 & 0.123\\
+\textbf{0.130} & \textbf{6.0} & \textbf{0.66, 0.76} & \textbf{0.72 (0.149)} & \textbf{0.99} & \textbf{0.103}\\
+\textbf{0.130} & \textbf{6.25} & \textbf{0.61, 0.72} & \textbf{0.67 (0.204)} & \textbf{1.33} & \textbf{0.085}\\
+0.130 & 6.5 & 0.56, 0.69 & 0.63 (0.272) & 1.75 & 0.070\\
+0.135 & 5.5 & 0.65, 0.72 & 0.69 (0.135) & 1.16 & 0.101\\
+0.135 & 5.75 & 0.58, 0.67 & 0.63 (0.189) & 1.68 & 0.079\\
+0.135 & 6.0 & 0.51, 0.63 & 0.57 (0.262) & 2.43 & 0.059\\
+0.140 & 5.5 & 0.50, 0.60 & 0.56 (0.217) & 2.51 & 0.060\\
+0.135--0.14 & larger & \multicolumn{4}{l}{features pushed below $V=0.5$; $W(1)/W_0$ up to 43}\\
+\midrule
+\multicolumn{2}{l}{paper (by eye)} & 0.62, 0.77 & 0.70 (0.25) & 1.15 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The scan shows that $\tp$ and $\beta$ act essentially as a single parameter: the distance from the magic condition, measured by $W_0$.
+Points with equal $W_0$ give almost identical curves, e.g.\ $(0.13,6)$ and $(0.135,5.5)$.
+Approaching the magic condition (smaller $W_0$) moves the double dip to lower bias, raises the bump and increases $W(1)/W_0$.
+
+No grid point matches all four features at once.
+The two dips are always $0.07$--$0.13\,\tp$ apart, compared with about $0.15$ in the paper.
+The best compromises are:
+\begin{itemize}
+  \item $(\tp,\beta) = (0.13,6)$: second dip and $W(1)/W_0$ close to the paper, bump too low;
+  \item $(0.13,6.25)$: first dip and bump closer, second dip early.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{pq_fine_scan.png}
+  \caption{Fine scan of $\WG(V)/\WG(0)$; one panel per $\tp$, colours for $\beta$. Stars: paper.}
+  \label{fig:finescan}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ttg_atomistic_fig1e.png}
+  \caption{Atomistic Fig.~1(e) at $(\tp,\beta)=(0.13,6)$: dips at $V=0.66$ and $0.76$, bump at $0.72$.
+  Right: the 12 $\Gamma$ levels relative to the middle-gap centre, showing the two anticrossings.}
+  \label{fig:fig1e}
+\end{figure}
+
+\subsection{Atomistic Figs.~1(c,d) and 2}
+Bands along $\Gamma$--K--M--K$'$--$\Gamma$ (90 $k$-points) at $V=0$ and $0.6\,\tp$, together with LDOS maps from a $6\times6$ $k$-grid, take about 25 minutes on a laptop.
+
+\paragraph{Fig.~1(c,d)} (Fig.~\ref{fig:atom1}) is reproduced qualitatively.
+\begin{itemize}
+  \item At $V=0$, flat bands at $E\approx0$ are threaded by a Dirac cone, with remote bands at about $\pm0.38\,\tp$.
+  \item At $V=0.6\,\tp$, the bias mixes the cone into the flat manifold, and every band has a definite valley, mirrored between K and K$'$ by time reversal.
+\end{itemize}
+
+\paragraph{Fig.~2} (Fig.~\ref{fig:atom2}) is reproduced only partly.
+\begin{itemize}
+  \item The flat states are the most concentrated (IPR $\approx3.2$), the dispersive branches less so ($\approx2.5$), and the remote bands near $\Gamma$ least ($\approx1.5$).
+  \item The layer polarization is weak ($|L|\lesssim0.3$).
+  \item In real space, both the flat states and the dispersive states $0.015$--$0.06\,\tp$ above the flat band are AA-peaked. The LDOS(AA)/LDOS(AB) contrast is $22$ against $14$ at $(0.13,6)$, and $24$ against $15$ at $(0.13,6.25)$.
+\end{itemize}
+The continuum model gives the same ordering ($24$ against $11$).
+The paper's Fig.~2(d) shows a visibly more extended dispersive mode.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ttg_atomistic_fig1.png}
+  \caption{Atomistic TTG, $(\tp,\beta)=(0.13,6)$, cf.\ paper Fig.~1(c,d). Colour in (d): valley.}
+  \label{fig:atom1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{ttg_atomistic_fig2.png}
+  \caption{Atomistic TTG at $V=0.6\,\tp$, $(\tp,\beta)=(0.13,6)$, cf.\ paper Fig.~2: (a) layer polarization, (b) IPR, (c,d) LDOS of flat and dispersive states.}
+  \label{fig:atom2}
+\end{figure}
+
+%=====================================================================
+\section{Discussion and open questions}
+
+\begin{enumerate}
+  \item \textbf{Definition of $\WG$.} The middle-gap definition reproduces the double dip; the singlet splitting used in the continuum model does not. The paper should be checked to confirm which quantity its inset measures.
+  \item \textbf{Parameters.} The paper quotes $\tp\approx0.15\,t$, but with \texttt{pyqula}'s hopping form our best match is $0.13\,t$, and $\beta$ is not given. The exact $\theta$ (commensurate index), the hopping cutoff and the form of the distance dependence may all differ. The quickest resolution is the authors' original script.
+  \item \textbf{Fig.~2(d).} Summing the LDOS over all layers may hide a Dirac-like character of the dispersive states, which should live mainly in the outer layers' mirror-odd combination. A layer-resolved LDOS (middle layer only, outer layers only) can be computed from the existing cache.
+  \item \textbf{Resolution.} The LDOS maps use only a $6\times6$ $k$-grid (16 states in the dispersive window). Denser grids, finer parameter scans and smaller twist angles are natural first jobs for LUMI.
+\end{enumerate}
+
+\section{Outlook}
+For QAQM, the TBG and TTG results provide reference data and physical intuition at three levels.
+\begin{itemize}
+  \item \textbf{Spectral function.} $A(\bm k,\omega)$, the observable the project builds on, shows directly how flat bands emerge.
+  \item \textbf{Local probes.} LDOS and IPR maps separate localized from dispersive degrees of freedom: the heavy-fermion physics the project aims to address.
+  \item \textbf{A sensitive benchmark.} The bias dependence of $\WG$ is controlled by anticrossings at the $10^{-2}\,\tp$ scale, which makes it a demanding target for any approximate (tensor-network or quantum) method.
+\end{itemize}
+A shared LUMI container for the atomistic scans and the quantum-circuit simulations is planned.
+CPU state-vector simulation with MPI-distributed Qulacs is being considered for the latter.
+
+\paragraph{Code.} The scripts are listed in the repository README. The main ones are:
+\begin{itemize}
+  \item \texttt{tbg\_arpes.py}, \texttt{tbg\_flatband\_density.py} and \texttt{tbg\_ipr.py} (TBG);
+  \item \texttt{ttg.py} and \texttt{ttg\_heavy\_fermion.py} (continuum TTG);
+  \item \texttt{ttg\_atomistic.py} (atomistic Figs.~1 and~2; optional $\tp$, $\beta$ arguments);
+  \item \texttt{scratch/pq\_scan.py} and \texttt{scratch/pq\_fine\_scan.py} (parameter scans).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{BM2011} R.~Bistritzer and A.~H.~MacDonald, Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{108}, 12233 (2011).
+\bibitem{TKV2019} G.~Tarnopolsky, A.~J.~Kruchkov, and A.~Vishwanath, Phys.\ Rev.\ Lett.\ \textbf{122}, 106405 (2019).
+\bibitem{RL2021} A.~Ramires and J.~L.~Lado, Phys.\ Rev.\ Lett.\ \textbf{127}, 026401 (2021), \href{https://arxiv.org/abs/2102.03312}{arXiv:2102.03312}.
+\bibitem{pyqula} J.~L.~Lado, \texttt{pyqula}, \url{https://github.com/joselado/pyqula}.
+\end{thebibliography}
+
+\end{document}

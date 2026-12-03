@@ -16,3 +16,10 @@ scratch/rl_*
 # exploratory throwaway images
 scratch/ttg_explore.png
 scratch/pq_bands.png
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc
+docs/*.fls
+docs/*.fdb_latexmk
+docs/*.synctex.gz
